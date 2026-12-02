@@ -1214,6 +1214,11 @@
   "w": 1552,
   "h": 1058
  },
+ "kjj-full-states.png": {
+  "file": "kjj-full-states.webp",
+  "w": 2000,
+  "h": 1125
+ },
  "kjj-jjk.jpg": {
   "file": "kjj-jjk.webp",
   "w": 880,
@@ -1293,6 +1298,12 @@
   "file": "kjj-play-2.webp",
   "w": 2000,
   "h": 1122
+ },
+ "kjj-states.mp4": {
+  "file": "kjj-states.mp4",
+  "w": 1600,
+  "h": 900,
+  "audio": false
  },
  "kjj-wayang-loop.mp4": {
   "file": "kjj-wayang-loop.mp4",
