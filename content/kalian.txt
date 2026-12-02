@@ -47,7 +47,7 @@ TR Front camera | Covered or not | Stage goes dark, spotlight on each puppet
 P Ten states sit on top of those inputs. Tilt and the puppet starts dancing. Spin and it gets excited. Lean forward and it turns sad. Leave it alone for five seconds and it falls asleep. Flick it back and forth too often and its anger builds until it snaps, and it only calms down if you hold perfectly still for four seconds. Blow into the microphone and it explodes. Try it: the panel next to the stage stands in for the phone.
 EMBED kjj-stage.html
 CAP Keyboard: ← → tilt · S spin · H shake · L lean · B blow · Space disco balls
-IMG kjj-plate-states.png
+IMG kjj-full-states.png
 CAP The state transition diagram behind the agent
 H Setting the stage
 P A performance needs a venue. The backdrop borrows from the No Strings Attached artwork: amber curtains, a fringed valance, gold shell ornaments, a teal backdrop and a wooden floor, all drawn with bezier curves rather than images. A dangdut track, the Indonesian pop genre, generated with Suno, plays underneath.
