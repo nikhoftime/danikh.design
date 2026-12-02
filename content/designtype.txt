@@ -21,8 +21,8 @@ W Professor Denki | dt-shot-intro.png | | Professor Denki introduces the quiz, l
 W Choose your avatar | dt-shot-char.png | | Pick a character and enter your name.
 H Four design archetypes
 P The archetypes draw on the tone of Adobe’s Creative Types quiz, the directions of the Industrial Design curriculum, and real platform briefs. A fourth archetype for Human–Computer Interaction came from my experience in a research lab.
-W The four archetypes | dt-shot-arch.png | | The Provocateur, the Mediator, the Builder and the Visionary. Tap a card to read it before you start.
-W Reading an archetype | dt-shot-archcard.png | | Each card explains what drives that kind of designer, their strengths and what to be careful of.
+EMBED designtype/archetypes.html
+CAP Tap an archetype to read what drives it, its strengths and what to watch out for
 H Phase 1: playing on instinct
 P Four short interactions capture instinct before reflection. A choice reveals what kind of problem excites you, a ranking reveals priorities, a Space Invaders–style arcade reveals which belief you aim for, and a Pac-Man game collects the words you think make a good design. Each answer adds points to one of the four archetypes.
 W Stage 01 · Choice | dt-shot-stage1.png | | A choice reveals what kind of problem excites you.
