@@ -164,7 +164,7 @@ for f in sorted(os.listdir(os.path.join(ROOT, 'content'))):
 
 
 SITE = 'https://danikh.design'
-DEFAULT_DESC = 'Danikh Nizam is a multidisciplinary designer at the NUS Division of Industrial Design, working across HCI research, interaction design and spatial computing.'
+DEFAULT_DESC = 'Danikh Nizam is an Industrial Design student at NUS and HCI researcher, working across human-computer interaction research, UX and service design, and Agentic AI.'
 JSONLD = '<script type="application/ld+json">' + json.dumps({
     '@context': 'https://schema.org', '@graph': [
         {'@type': 'WebSite', 'name': 'danikh.design', 'alternateName': 'Danikh Nizam', 'url': SITE + '/'},
@@ -325,7 +325,7 @@ def home():
     <div class="h-links caps reveal">{conn}</div>
   </div>
 </section>'''
-    return page('danikh.design', body, pre, home=True, path='/')
+    return page('Danikh Nizam · Designer & HCI Researcher', body, pre, home=True, path='/')
 
 
 # Similar tags share one filter button on the Work page (the tags shown on each project stay as written).
