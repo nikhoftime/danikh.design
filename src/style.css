@@ -66,7 +66,7 @@ html.intro .wm-stage::after{opacity:1}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .hero h1{font-weight:500;font-size:clamp(60px,12.4vw,200px);letter-spacing:-.045em;line-height:.9}
 .hero .tagline{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 2*var(--pad));line-height:1.45}
-.hero .hint{position:absolute;right:var(--pad);bottom:44px;color:var(--dim)}
+.hero .hint{position:absolute;right:var(--pad);bottom:44px;color:var(--mute)}
 
 /* ---------- about (home) ---------- */
 .about{padding:clamp(80px,12vw,160px) 0}
@@ -168,7 +168,7 @@ html.intro .wm-stage::after{opacity:1}
 .foot-links a{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:17px;transition:padding .35s var(--ease),color .25s}
 .foot-links a:hover{padding-left:10px;color:var(--mute)}
 .foot-links li:first-child a{border-top:1px solid var(--line)}
-.foot-base{display:flex;justify-content:space-between;align-items:center;margin-top:clamp(56px,7vw,96px);color:var(--dim)}
+.foot-base{display:flex;justify-content:space-between;align-items:center;margin-top:clamp(56px,7vw,96px);color:var(--mute)}
 .foot-base .brand svg{width:14px}
 
 /* ---------- reveal ---------- */
@@ -590,3 +590,14 @@ main figure video[data-auto]{background:var(--card)}
 .xp-ref figcaption{margin-top:12px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline}
 .xp-ref figcaption a{margin-left:auto;font-size:12px}
 @media (max-width:700px){.xp-ref figcaption a{margin-left:0;flex-basis:100%;margin-top:6px}}
+
+/* 404 */
+.nf{min-height:72vh;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:160px var(--pad) 80px}
+.nf h1{font-size:clamp(40px,6vw,88px);font-weight:500;letter-spacing:-.03em;line-height:1}
+.nf-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+
+/* privacy page */
+.legal{max-width:760px;padding:160px var(--pad) 80px}
+.legal h1{font-size:clamp(36px,5vw,64px);font-weight:500;letter-spacing:-.03em;line-height:1.05;margin:14px 0 28px}
+.legal h2{font-size:20px;font-weight:500;margin:36px 0 10px}
+.legal p{color:#cfcdc8;line-height:1.6;margin-bottom:12px}

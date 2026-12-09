@@ -114,16 +114,20 @@ def small_variant(name):
 def is_video(name): return MANIFEST[name]['file'].endswith('.mp4')
 
 
-def visual(name, pre):
+ALT_CTX = ['']  # "Project: section", used as alt text for images without their own caption
+
+
+def visual(name, pre, alt=None):
     """An <img> or a silent looping <video> (GIFs become videos)."""
     m = MANIFEST[name]
+    alt = esc(alt if alt is not None else ALT_CTX[0])
     if is_video(name):
         snd = '<button class="snd caps" type="button" aria-pressed="false">Sound on</button>' if m.get('audio') else ''
         # the file is only fetched as it nears the screen (see main.js)
         return f'<figure class="reveal{" has-snd" if snd else ""}"><video data-auto muted loop playsinline preload="none" width="{m["w"]}" height="{m["h"]}" data-src="{media(name, pre)}"></video>{snd}</figure>'
     small = None if os.environ.get('NO_SRCSET') else small_variant(name)
     ss = f' srcset="{pre}media/s/{os.path.basename(small)} 1000w, {media(name, pre)} {m["w"]}w" sizes="(max-width: 820px) 100vw, 1000px"' if small else ''
-    return f'<figure class="reveal"><img src="{media(name, pre)}"{ss} width="{m["w"]}" height="{m["h"]}" alt="" loading="lazy" decoding="async"></figure>'
+    return f'<figure class="reveal"><img src="{media(name, pre)}"{ss} width="{m["w"]}" height="{m["h"]}" alt="{alt}" loading="lazy" decoding="async"></figure>'
 
 
 def parse(path):
@@ -176,6 +180,10 @@ INTRO_HEAD = '<script>try{if(!sessionStorage.getItem("intro")){document.document
 
 WM_HINT = '<div class="wm-hint caps" id="wm-hint"><span data-hint></span><button type="button" class="wm-btn wm-sub caps" id="wm-restart">Restart</button><button type="button" class="wm-btn wm-sub caps" id="wm-sound" aria-pressed="true">Sound on</button><button type="button" class="wm-btn caps" id="wm-game">Insert coin</button></div>'
 
+# Vercel Web Analytics: cookieless and anonymous, so no consent banner is needed. Live site only.
+ANALYTICS = '' if os.environ.get('NO_SRCSET') else '<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>\n'
+
+
 def page(title, body, pre, current='', home=False, path='/', desc=DEFAULT_DESC, extra_head=''):
     nav = [('About', f'{pre}index.html#about', 'about'), ('Work', f'{pre}projects/index.html', 'work'), ('Info', f'{pre}information.html', 'info')]
     navh = ''.join(f'<a class="caps" href="{h}"{" aria-current=\"page\"" if k == current else ""}>{n}</a>' for n, h, k in nav)
@@ -203,7 +211,7 @@ def page(title, body, pre, current='', home=False, path='/', desc=DEFAULT_DESC, 
 {JSONLD if home else ''}
 <link rel="preload" href="{pre}fonts/switzer-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{pre}style.css">
-{extra_head}{INTRO_HEAD if home else ''}</head>
+{extra_head}{INTRO_HEAD if home else ''}{ANALYTICS}</head>
 <body class="{'is-home' if home else 'is-sub'}">
 {'<div class="wm-stage"><canvas id="wordmark" aria-hidden="true"></canvas>' + WM_HINT + '</div>' if home else ''}
 <header class="site-header">
@@ -221,7 +229,7 @@ def page(title, body, pre, current='', home=False, path='/', desc=DEFAULT_DESC, 
     </div>
     <div class="foot-base caps">
       <a class="brand" href="{pre}index.html">{mark_svg()}<span>Danikh Nizam</span></a>
-      <span>{YEAR} ® Danikh Nizam</span>
+      <span><a class="ul" href="{pre}privacy.html">Privacy</a> · © {YEAR} Danikh Nizam</span>
     </div>
   </div>
 </footer>
@@ -400,6 +408,7 @@ def title_html(p):
 def project(slug):
     pre = '../'
     p = PROJECTS[slug]
+    ALT_CTX[0] = p.get('CARD', p['TITLE'])
     lead = ''.join(f'<p>{esc(x)}</p>' for x in p['P_intro'])
     meta = ''
     for k, lab in (('CLIENT', 'Client'), ('TEAM', 'Team members'), ('YEAR', 'Year'), ('MEDIUM', 'Medium')):
@@ -485,6 +494,7 @@ def project(slug):
             table.append((key, val)); continue
         close_table()
         if key == 'H':
+            ALT_CTX[0] = f"{p.get('CARD', p['TITLE'])}: {val}"
             flush(); text.append(f'<h2>{esc(val)}</h2>')
         elif key == 'P':
             text.append(f'<p>{esc(val)}</p>')
@@ -693,12 +703,34 @@ def build():
     w = lambda rel, s: open(os.path.join(DIST, rel), 'w', encoding='utf-8').write(s)
     w('index.html', home())
     w('information.html', info())
+    w('privacy.html', page('Privacy · danikh.design', '''<main id="main" class="legal">
+  <p class="caps mute">Privacy</p>
+  <h1>What this site collects</h1>
+  <p>Very little. danikh.design is a personal portfolio. It has no accounts, no sign-up forms and no advertising, and it does not use cookies.</p>
+  <h2>Visit statistics</h2>
+  <p>The site uses Vercel Web Analytics to count visits: which pages are viewed, the referring site, and the country, browser and device type. It works without cookies and does not identify you or follow you across other websites. The data is only used to see how the portfolio is found and used, and is never sold or shared.</p>
+  <h2>Stored on your device</h2>
+  <p>A few interactive pieces remember small preferences, such as whether sound is muted or a high score, in your browser’s local storage. This stays on your device, is never sent anywhere, and you can clear it at any time in your browser settings.</p>
+  <h2>Email</h2>
+  <p>If you email me, I use your address and message only to reply to you.</p>
+  <h2>Other sites</h2>
+  <p>Links to LinkedIn, Instagram, Behance and project sites open those services, which have their own privacy policies.</p>
+  <h2>Questions</h2>
+  <p>Email <a class="ul" href="mailto:danikhnizam@gmail.com">danikhnizam@gmail.com</a>. Last updated December 2026.</p>
+</main>''', '', path='/privacy', desc='How danikh.design handles visit statistics and your data.'))
+    # served by Vercel for any address that doesn't exist; absolute links because it can appear at any depth
+    w('404.html', page('Page not found · danikh.design', '''<main id="main" class="nf">
+  <p class="caps mute">Error 404</p>
+  <h1>This page doesn’t exist.</h1>
+  <p class="mute">It may have moved, or the link might be mistyped.</p>
+  <div class="nf-links"><a class="link-btn caps" href="/">Back home <span aria-hidden="true">↗</span></a><a class="link-btn caps" href="/projects">See the work <span aria-hidden="true">↗</span></a></div>
+</main>''', '/', path='/404', extra_head='<meta name="robots" content="noindex">\n'))
     w('projects/index.html', work())
     for s in PROJECTS:
         w(f'projects/{s}.html', project(s))
     for f in os.listdir(os.path.join(ROOT, 'src', 'icons')):
         shutil.copy(os.path.join(ROOT, 'src', 'icons', f), DIST)
-    urls = ['/', '/projects', '/information'] + [f'/projects/{s}' for s in WORK_ORDER]
+    urls = ['/', '/projects', '/information', '/privacy'] + [f'/projects/{s}' for s in WORK_ORDER]
     w('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + ''.join(f'  <url><loc>{SITE}{u}</loc></url>\n' for u in urls) + '</urlset>\n')
     w('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
