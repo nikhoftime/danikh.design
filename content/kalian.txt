@@ -1,7 +1,7 @@
 SLUG kalian-joget-joget
 TITLE Kalian, Joget-Joget
 COVER kjj-cover.png
-TAGS Interaction Design, Human-Computer Interaction, Creative Coding
+TAGS Interaction Design, Human-Computer Interaction, Creative Computing
 CLIENT Algorithmic Agent brief (coursework)
 TEAM Independent Project
 YEAR 2026

@@ -1,7 +1,7 @@
 SLUG designtype
 TITLE design_type()
 COVER dt-cover.png
-TAGS UX/UI Design, Interaction Design, Human-AI Interaction, Creative Coding
+TAGS UX/UI Design, Interaction Design, Human-AI Interaction, Creative Computing
 CLIENT Algorithmic AI brief (coursework)
 YEAR 2026
 MEDIUM p5.js, OpenAI API

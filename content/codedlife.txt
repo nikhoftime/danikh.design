@@ -1,7 +1,7 @@
 SLUG codedlife
 TITLE Coded Life
 COVER cl-pillar.jpg
-TAGS Exhibition, Interaction Design, Human-Computer Interaction, Visual Communication, Creative Coding
+TAGS Exhibition, Interaction Design, Human-Computer Interaction, Visual Communication, Creative Computing
 CLIENT New Everyday Life, By Design (NELBD), presented by the DesignSingapore Council and produced by FARM
 TEAM Interactive Materials Lab, NUS Department of Design. Researchers: Clement Zheng, Yong Zhen Zhou, Vina Setiawaty. Student researchers: Stephanie Beh, Jan Juarez, Tan Ler Shan, Danikh Nizam, Myron Teo
 YEAR 2026
