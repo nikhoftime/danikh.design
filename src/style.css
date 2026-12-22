@@ -259,7 +259,7 @@ html.intro .wm-stage::after{opacity:1}
 .h-work{padding:clamp(100px,14vw,180px) 0 0}
 .info-h .mute{margin-left:auto;order:3}
 .info-h:has(.mute)::after{order:2}
-.grid-home{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(40px,4vw,56px) clamp(16px,2vw,28px);margin-top:28px}
+.grid-home{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(40px,4vw,56px) clamp(16px,2vw,28px);margin-top:28px}
 .h-now{padding:clamp(100px,14vw,180px) 0 0}
 .snaps{margin-top:8px}
 .snap{display:grid;grid-template-columns:180px 1.3fr 1fr 24px;gap:20px;align-items:baseline;padding:22px 0;border-bottom:1px solid var(--line);transition:padding .35s var(--ease),background .35s}

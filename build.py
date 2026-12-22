@@ -24,7 +24,7 @@ DIST = os.path.join(ROOT, 'dist')
 YEAR = '2026'
 
 # Order on the home page, and the newest-first order used on the Work page and for prev/next.
-HOME_ORDER = ['decode', 'path', 'simon', 'minda', 'soundlab', 'kalian-joget-joget']
+HOME_ORDER = ['decode', 'path', 'simon', 'soundlab']
 WORK_ORDER = ['codedlife', 'beyondboundaries', 'path', 'soundlab', 'designtype', 'kalian-joget-joget', 'decode', 'simon', 'minda', 'bistrobox', 'pickabook', 'onepoint', 'lilypad', 'meritbadges']
 
 LINKS = [
