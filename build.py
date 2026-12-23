@@ -700,7 +700,12 @@ def build():
     if os.path.exists(DIST):
         shutil.rmtree(DIST)
     os.makedirs(os.path.join(DIST, 'projects'))
-    w = lambda rel, s: open(os.path.join(DIST, rel), 'w', encoding='utf-8').write(s)
+    PX = lambda k: f'<span class="px px-{k}" aria-hidden="true"></span>'
+    pixel = lambda s: (s.replace('<span aria-hidden="true">↗</span>', PX('ne')).replace(' ↗', PX('ne')).replace('↗', PX('ne'))
+                        .replace('<span aria-hidden="true">→</span>', PX('rt')).replace('<span class="caps mute">→</span>', '<span class="caps mute">' + PX('rt') + '</span>')
+                        .replace('<span class="snap-arrow" aria-hidden="true">→</span>', '<span class="snap-arrow" aria-hidden="true">' + PX('rt') + '</span>')
+                        .replace('‹ Previous', PX('prev') + 'Previous').replace('Next ›', 'Next' + PX('next')))
+    w = lambda rel, s: open(os.path.join(DIST, rel), 'w', encoding='utf-8').write(pixel(s) if rel.endswith('.html') else s)
     w('index.html', home())
     w('information.html', info())
     w('privacy.html', page('Privacy · danikh.design', '''<main id="main" class="legal">
