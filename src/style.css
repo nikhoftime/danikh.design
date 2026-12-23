@@ -534,10 +534,10 @@ main figure video[data-auto]{background:var(--card)}
 .wh-try:hover{background:var(--fg);color:var(--bg)}
 .wh-try:disabled{opacity:.6;cursor:default;background:none;color:var(--fg)}
 .wh-live a{color:var(--mute)}.wh-live a:hover{color:var(--fg)}
-.wh-arr{position:absolute;z-index:2;top:var(--wh-mid,40%);width:52px;height:52px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(242,241,238,.22);background:rgba(15,14,14,.78);color:var(--fg);cursor:pointer;opacity:0;transition:opacity .3s var(--ease),transform .3s var(--ease),background .25s,color .25s,border-color .25s}
+.wh-arr{position:absolute;z-index:2;top:var(--wh-mid,40%);width:52px;height:52px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--fg);cursor:pointer;opacity:0;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) drop-shadow(0 0 8px rgba(0,0,0,.55));transition:opacity .3s var(--ease),transform .3s var(--ease),color .25s}
 .wh-prev{left:18px;transform:translateX(6px)}.wh-next{right:18px;transform:translateX(-6px)}
 .wheel:hover .wh-arr,.wheel:focus-within .wh-arr{opacity:1;transform:none}
-.wh-arr:hover{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.wh-arr:hover{color:#ff5a1f}
 .wh-arr:active{transform:scale(.94)}
 .wh-arr:disabled{opacity:0!important;pointer-events:none}
 @media (hover:none){.wh-arr{opacity:1;transform:none}}
@@ -548,7 +548,7 @@ main figure video[data-auto]{background:var(--card)}
 @media (max-width:760px){
   .wh-cap{padding-right:0}
   .wh-arr{width:40px;height:40px}
-  .wh-arr svg{width:16px;height:16px}
+  .wh-arr svg{width:18px;height:auto}
   .wh-prev{left:10px}.wh-next{right:10px}
   .wh-stage{touch-action:pan-y}
 }
