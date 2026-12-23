@@ -26,6 +26,7 @@ W Care is moving home | path-slide-04.png | | Through Age Well SG, seniors are s
 LINK Learn about Age Well SG | https://www.agewellsg.gov.sg/
 H What if care were mandated?
 P We imagined a near future where the government uses AI to mandate elderly care in every household.
+W AI is already in government | path-gov-ai.png | | Singapore's public service is already using AI at scale: more than half of its 150,000 public officers regularly use Pair, the Government's own AI assistant. And the push is growing, with every officer to take an AI literacy course and GovTech aiming to give each one a secure personal AI assistant. PATH asks what happens when that same push reaches care at home.
 W The Integrated Care Act 2040 | path-family.gif | | Under the fictional Act, a new Ministry of Family & Society is formed, every agency's records are joined into one household record, and PATH is installed in every HDB home with a resident aged 75 and above.
 W Care earns credits | path-slide-06.png | | Care is compensated with social benefits. Every act of care PATH recognises earns Care Credits in the carer's CarePF wallet, which pay for housing, healthcare and education. Physical care counts most. Companionship counts for almost nothing.
 W The number becomes the goal | path-holo.gif | | Once benefits depend on the number, the number becomes the goal. As Goodhart's law puts it, when a measure becomes a target, it ceases to be a good measure.
