@@ -2179,5 +2179,10 @@
   "file": "path-gov-ai.webp",
   "w": 1920,
   "h": 1080
+ },
+ "path-film-end.png": {
+  "file": "path-film-end.webp",
+  "w": 1280,
+  "h": 720
  }
 }

@@ -16,7 +16,7 @@ P Supervised by Dasom Choi for the AI x Society: Future of Family design platfor
 H Design Brief
 P We rarely meet AI as raw technology. It reaches us as the end product: a service, an app or an everyday interaction, and designers are the ones who shape that encounter, deciding how AI enters someone's life and changes it. For this design platform, teams were asked to imagine a future AI service and explore how it would transform family life: its structure, its relationships and its meaning. The outcome is a speculative provocation rather than a product, built to confront audiences with the values and trade-offs embedded in such a future.
 P Alongside a two-minute film, each team produced a design artefact that shows how the service operates in its world. Ours became three: an interactive archive of the PATH household, the fictional website of the ministry that runs it, and a 3D model of the system at work.
-FILM path-film.mp4 | path-film-poster.png
+FILM path-film.mp4 | path-film-end.png
 CAP The PATH film · 2 minutes · sound on
 H A super-aged society
 P Singapore is ageing fast, and the way it cares for its elders is already changing. PATH starts from three facts.
