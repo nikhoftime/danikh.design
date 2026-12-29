@@ -1,7 +1,7 @@
 SLUG soundlab
 TITLE SoundLab
 COVER bC7ac8Hr6s3EAI6YLrwjhbD4.jpg
-TAGS Interaction Design, UX/UI Design, Spatial Design
+TAGS Interaction Design, UX/UI Design, Spatial Design, Creative Computing
 CLIENT (Concept)
 TEAM Lee Kaien, Zane & Danikh Nizam
 YEAR 2026

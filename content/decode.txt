@@ -1,7 +1,7 @@
 SLUG decode
 TITLE DECODE
 COVER A3yNIx7dPSf2fdUKR3WSiHHY.jpg
-TAGS Interaction Design, Human-Computer Interaction, Service Design, UX/UI Design
+TAGS Interaction Design, Human-Computer Interaction, Service Design, UX/UI Design, Creative Computing
 CLIENT Coded Life, Interactive Materials Lab
 TEAM Tan Ler Shan, Danikh Nizam
 YEAR 2025
