@@ -468,7 +468,7 @@ main figure video[data-auto]{background:var(--card)}
 .masonry .proj-info{grid-template-columns:1fr auto}.masonry .proj-tags{grid-column:1/-1;grid-row:2}
 .masonry .proj-info h2{font-size:clamp(22px,2.2vw,32px)}
 /* ---- About: words light up ---- */
-.h-big.wr .w{color:var(--dim);transition:color .5s var(--ease)}.h-big.wr .w.on{color:var(--fg)}.h-big.wr .mute .w.on{color:var(--mute)}
+
 .h-photo img{transition:filter 1.4s var(--ease)}.h-photo.lit img{filter:none}
 
 /* ---- Project wall ---- */

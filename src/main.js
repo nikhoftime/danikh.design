@@ -677,16 +677,10 @@ if (first) {
   items.forEach(p => p.querySelector('img').addEventListener('load', lay));
   new MutationObserver(() => requestAnimationFrame(lay)).observe(box, { subtree: true, attributes: true, attributeFilter: ['class'] });
 }
-// About words
-const big = document.querySelector('.h-big');
-if (big) {
-  const wrapWords = el => [...el.childNodes].forEach(n => {
-    if (n.nodeType === 3) { const f = document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach(s => { if (!s) return; if (/^\s+$/.test(s)) f.append(s); else { const sp = document.createElement('span'); sp.className = 'w'; sp.textContent = s; f.append(sp); } }); n.replaceWith(f); }
-    else if (n.nodeType === 1) wrapWords(n);
-  });
-  wrapWords(big); big.classList.add('wr');
-  const ws = [...big.querySelectorAll('.w')], ph = document.querySelector('.h-photo');
-  const tick = () => { const r = big.getBoundingClientRect(), p = Math.max(0, Math.min(1, (innerHeight * .85 - r.top) / (r.height + innerHeight * .35))); const k = Math.round(p * ws.length); ws.forEach((w, i) => w.classList.toggle('on', i < k)); if (ph) ph.classList.toggle('lit', p > .55); };
+// About: light the photo once the statement has been read (no word-by-word colour scrub)
+const big = document.querySelector('.h-big'), ph = document.querySelector('.h-photo');
+if (big && ph) {
+  const tick = () => { const r = big.getBoundingClientRect(), p = Math.max(0, Math.min(1, (innerHeight * .85 - r.top) / (r.height + innerHeight * .35))); ph.classList.toggle('lit', p > .55); };
   addEventListener('scroll', tick, { passive: true }); tick();
 }
 })();
