@@ -276,7 +276,7 @@ def home():
     <h2 class="info-h caps reveal"><span>About</span></h2>
     <div class="h-intro-grid">
       <div>
-        <p class="h-big reveal">Hello, I’m Danikh. My interest lies in how people think, feel and interact with technology, and how design can make those experiences clearer, kinder and more human.</p>
+        <p class="h-big reveal">Hello, I’m Danikh. My interest lies in how people think, feel and interact with technology, and how design can make those experiences <span class="dm">clearer, kinder and more human.</span></p>
         <div class="h-cols">
           <p class="about-lead reveal">Designer and HCI researcher studying Industrial Design at NUS, with an interest in the moments where people meet technology. Design, to me, is how technology can help people grow and live better, while bringing back what makes us human: curiosity, connection, and the simple joy of being present. Whether through a screen, an object or a space, the human experience comes first.</p>
           <p class="about-lead mute reveal">2001: A Space Odyssey is a big part of why. HAL works alongside the crew as a conversational partner, speaking in a calm voice and seeming confident, capable, even emotional. More than fifty years on, those same qualities shape what we expect from the AI we talk to today. Science fiction lets us look at the hopes, fears and assumptions we bring to technology. So if yesterday’s films imagined our present, what better questions could they help us ask about the systems we are building now?</p>

@@ -616,3 +616,6 @@ main figure video[data-auto]{background:var(--card)}
 .wm-btn#wm-game::before{--i:var(--px-coin);aspect-ratio:1}
 .wm-game .wm-btn#wm-game::before{--i:var(--px-x);height:.6em;width:auto;aspect-ratio:1}
 .wm-btn#wm-restart::before{--i:var(--px-rst);aspect-ratio:1}
+/* About: last phrase drawn as live pixels (canvas per word, real text kept for screen readers and copy) */
+.dm-w{display:inline-block;margin:-.12em 0}
+.dm-w canvas{display:block}
