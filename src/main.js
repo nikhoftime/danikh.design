@@ -677,64 +677,22 @@ if (first) {
   items.forEach(p => p.querySelector('img').addEventListener('load', lay));
   new MutationObserver(() => requestAnimationFrame(lay)).observe(box, { subtree: true, attributes: true, attributeFilter: ['class'] });
 }
-// About: light the photo once the statement has been read (no word-by-word colour scrub)
-const big = document.querySelector('.h-big'), ph = document.querySelector('.h-photo');
-if (big && ph) {
-  const tick = () => { const r = big.getBoundingClientRect(), p = Math.max(0, Math.min(1, (innerHeight * .85 - r.top) / (r.height + innerHeight * .35))); ph.classList.toggle('lit', p > .55); };
-  addEventListener('scroll', tick, { passive: true }); tick();
-}
 })();
 
-// About: the last phrase is built from pixels that fill in once, then a few keep flickering
+// About: the statement sits on the photo. Pointing at the upper part, tapping, or the button clears it
 (() => {
-const dm = document.querySelector('.dm');
-if (!dm || !document.fonts) return;
-const txt = dm.textContent.trim(), still = matchMedia('(prefers-reduced-motion: reduce)').matches, FILL = 900;
-const rnd = i => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
-let words = [], t0 = 0, vis = false, raf = 0, last = 0, width = 0;
-const build = () => {
-  const cs = getComputedStyle(dm), fs = parseFloat(cs.fontSize), D = Math.min(3, devicePixelRatio || 1), S = 4;
-  const font = `500 ${fs}px Switzer`, col = cs.color;
-  // whole device pixels, so every cell and gap is the same size
-  const pd = Math.max(2, Math.round(fs * .075 * D)), p = pd / D, sz = pd >= 4 ? pd - Math.max(1, Math.round(pd * .14)) : pd * .86;
-  dm.innerHTML = `<span class="sr-only">${txt}</span>`; words = [];
-  txt.split(' ').forEach((wd, i) => {
-    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
-    x.font = font; const w = Math.ceil(x.measureText(wd).width) + 2, cols = Math.floor(w / p), rows = Math.floor(fs * 1.08 / p), H = rows * p;
-    c.width = w * S; c.height = Math.ceil(H * S); x.scale(S, S); x.font = font; x.lineWidth = fs * .008;
-    const base = Math.round(fs * .86 / p) * p; x.fillText(wd, 1, base); x.strokeText(wd, 1, base);
-    const d = x.getImageData(0, 0, c.width, c.height).data, cells = [];
-    for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
-      let a = 0, n = 0;
-      for (let y = Math.floor(r * p * S); y < Math.floor((r + 1) * p * S); y++) for (let z = Math.floor(q * p * S); z < Math.floor((q + 1) * p * S); z++) { a += d[(y * c.width + z) * 4 + 3]; n++; }
-      if (a / n > 255 * .48) cells.push([q, r]);
-    }
-    const el = document.createElement('span'), cv = document.createElement('canvas');
-    el.className = 'dm-w'; el.setAttribute('aria-hidden', 'true');
-    cv.width = cols * pd; cv.height = rows * pd; cv.style.width = cols * p + 'px'; cv.style.height = H + 'px';
-    el.style.verticalAlign = -(H - base - fs * .12) + 'px';
-    el.append(cv); if (i) dm.append(' '); dm.append(el);
-    const ctx = cv.getContext('2d'); ctx.fillStyle = col;
-    words.push({ ctx, cells, cv, pd, sz, k0: i * 577 });
-  });
-  width = innerWidth;
-};
-const draw = t => words.forEach(({ ctx, cells, cv, pd, sz, k0 }) => {
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  cells.forEach(([q, r], j) => {
-    const k = j + k0; let a = 1;
-    if (t < FILL) { if (t <= rnd(k) * FILL) return; }
-    else if (!still && rnd(k * 11) < .12) { const f = ((t - FILL) / 1000 * (.35 + rnd(k * 3) * .4) + rnd(k * 7)) % 1; if (f < .18) a = .35 + f * 3.6; }
-    ctx.globalAlpha = a; ctx.fillRect(q * pd, r * pd, sz, sz);
-  });
+const box = document.querySelector('.me-box'); if (!box) return;
+const btn = box.querySelector('.me-btn'), hot = box.querySelector('.me-hot'); let pin = false, tm = 0, touch = false;
+const set = v => { box.classList.toggle('open', v); btn.setAttribute('aria-pressed', v); btn.textContent = v ? 'Back to text' : 'See photo'; };
+box.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; });
+hot.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') tm = setTimeout(() => set(true), 140); });
+hot.addEventListener('pointerleave', () => clearTimeout(tm));
+box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !pin) set(false); });
+box.addEventListener('click', e => {
+  if (e.target !== btn && !touch && e.target !== hot) return; // a mouse click on the text stays free for selecting
+  if (String(getSelection())) return;
+  clearTimeout(tm); pin = e.target === btn || touch ? !box.classList.contains('open') : !pin; set(pin);
 });
-const loop = n => { raf = 0; if (!vis) return; const t = n - t0; if (t < FILL || n - last > 50) { last = n; draw(t); } raf = requestAnimationFrame(loop); };
-document.fonts.load('500 40px Switzer').then(() => {
-  build(); if (still) draw(FILL);
-  else new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; if (vis) { if (!t0) t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop); } }, { threshold: .5 }).observe(dm.closest('p'));
-  // phones fire resize when the address bar hides, so only rebuild on a width change
-  addEventListener('resize', () => { if (innerWidth === width) return; build(); draw(still ? FILL : t0 ? performance.now() - t0 : 0); });
-}).catch(() => {});
 })();
 
 // Project wall (desktop only): archive header band + hero backdrop
