@@ -178,7 +178,7 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     color = getComputedStyle(cv).color;
   }
   size();
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(size, 120); });
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!game) size(); }, 120); });
 
   // home: dim the wordmark as the page scrolls over it; hover only while it's up front
   if (home) {
@@ -275,7 +275,7 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
 
   // ---- pixel font for the arcade banners (5x5) ----
   const FONT = {
-    A: '0111010001111111000110001', B: '1111010001111101000111110', C: '0111110000100001000001111', D: '1111010001100011000111110',
+    F: '1111110000111101000010000', A: '0111010001111111000110001', B: '1111010001111101000111110', C: '0111110000100001000001111', D: '1111010001100011000111110',
     E: '1111110000111101000011111', G: '0111110000100111000101111', I: '1111100100001000010011111', L: '1000010000100001000011111',
     M: '1000111011101011000110001', N: '1000111001101011001110001', O: '0111010001100011000101110', P: '1111010001111101000010000',
     R: '1111010001111101001010001', S: '0111110000011100000111110', T: '1111100100001000010000100', V: '1000110001100010101000100',
@@ -310,8 +310,8 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
   const setHud = txt => { if (txt !== hud && hintText) { hud = txt; hintText.textContent = txt; } };
   const flash = (now, a) => { flashAt = now; flashMax = a; };
   const buzz = v => { try { if (!fine && navigator.vibrate) navigator.vibrate(v); } catch (e) {} };
-  const shake = big => { cv.classList.remove('shk', 'shk2'); void cv.offsetWidth; cv.classList.add(big ? 'shk2' : 'shk'); };
-  cv.addEventListener('animationend', () => cv.classList.remove('shk', 'shk2'));
+  const shake = big => [cv, cab].forEach(c => { c.classList.remove('shk', 'shk2'); void c.offsetWidth; c.classList.add(big ? 'shk2' : 'shk'); });
+  [cv, document.getElementById('cab')].forEach(c => c && c.addEventListener('animationend', () => c.classList.remove('shk', 'shk2')));
   const burst = (bx, by, count, power) => {
     for (let q = 0; q < count && debris.length < 420; q++) {
       const an = Math.random() * Math.PI * 2, sp = cell * power * (0.3 + Math.random());
@@ -329,6 +329,56 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     }
     sfx.pop();
   };
+  // ---- the arcade machine: a flat pixel cabinet around the game. PL..PB is its screen, measured from the wordmark's origin ----
+  const cab = document.getElementById('cab'), K = cab && cab.getContext('2d');
+  // three colours and one glowing tube colour
+  const T = { body: '#E9DCC0', shade: '#C9B994', lit: '#F6ECD6', dark: '#2A1A12', acc: '#C4532B', tube: '#170D07', ph: '#FFB54A' };
+  let PL = 0, PR = 0, PT = 0, PB = 0, PW = 0, C = null, lead = 0, s0 = 0, stickV = 0, lean = 0, press = false, lastShip = 0;
+  const layGame = () => {
+    const ph = CW < 720, low = CH < 560, u = ph || low ? 3 : 4, top = low ? 54 : 62, pan = ph ? 118 : 112, strip = ph && !low ? 46 : 3 * u, side = u * (ph ? 2 : 5), bez = u * (ph ? 2 : 3);
+    // the screen takes the whole page; only a slim frame and the control panel are left around it
+    const sw = CW - 2 * (side + bez), sh = Math.round(CH - top - strip - (low ? 50 : pan)), sy = top;
+    C = { u, x0: 0, w: CW, top, side, bez, sx: side + bez, sy, sw, sh, py: sy + sh + strip, pan, ph, low };
+    W = Math.round(Math.min(sw * 0.8, sh * 1.1)); const w1 = WM.split[0] + 1, w2 = WM.w - WM.split[1], cols = Math.max(w1, w2);
+    cell = W / cols; H = cell * (WM.h * 2 + 4); offX = Math.round(C.sx + (sw - W) / 2); offY = Math.round(sy + Math.max(low ? 42 : 54, sh * 0.13));
+    PL = C.sx - offX; PR = PL + sw; PT = sy - offY; PB = PT + sh; PW = sw;
+    const dpr = cv.width / CW; ctx.setTransform(dpr, 0, 0, dpr, offX * dpr, offY * dpr);
+    for (let k = 0; k < n; k++) {
+      const one = gi[k] <= WM.split[0];
+      hx[k] = (one ? (cols - w1) / 2 + gi[k] : (cols - w2) / 2 + gi[k] - WM.split[1]) * cell; hy[k] = (gj[k] + (one ? 0 : WM.h + 4)) * cell;
+    }
+    const st = cv.parentElement.style; st.setProperty('--ph', T.ph + '66'); st.setProperty('--sx', C.sx + 'px'); st.setProperty('--sy', sy + 'px'); st.setProperty('--sw', sw + 'px'); st.setProperty('--sh', sh + 'px');
+    if (hintEl) hintEl.style.top = Math.round(ph && !low ? sy + sh + (strip - 30) / 2 : C.py + (low ? 10 : (pan - 5 * u - 32) / 2)) + 'px';
+    cab.style.width = CW + 'px'; cab.style.height = CH + 'px'; cab.width = Math.round(CW * 2); cab.height = Math.round(CH * 2); K.setTransform(2, 0, 0, 2, 0, 0); drawCab();
+  };
+  const box = (c, x, y, w, h) => { K.fillStyle = c; K.fillRect(x, y, w, h); };
+  // a pixel disc: rows of blocks, rx by ry blocks
+  const disc = (c, cx, cy, rx, ry, u) => { K.fillStyle = c; for (let j = -ry; j < ry; j++) { const q = Math.round(rx * Math.sqrt(1 - ((j + 0.5) / ry) ** 2)); K.fillRect(cx - q * u, cy + j * u, 2 * q * u, u); } };
+  const words = (str, cx, cy, ps, c) => { K.fillStyle = c; for (const p of pixText(str, cx, cy, ps)) K.fillRect(p[0], p[1], ps, ps); };
+  const drawPanel = () => {
+    const { u, x0, w, py, pan, side, ph } = C, flare = 0, lip = u * 5, face = pan - lip;
+    K.clearRect(0, py, CW, pan);
+    // body behind the flare, then the sloped face getting wider row by row, then the front lip
+    for (let y = 0, k = 0; y < face; y += u, k++) { const f = Math.round(flare * y / face) * u, hh = Math.min(u, face - y); box(T.body, x0 - f, py + y, w + 2 * f, hh); box(T.shade, x0 + w + f - u, py + y, u, hh); const st = (face - y) / u; box(st > 2 && st <= 4 ? T.acc : T.dark, x0 + side - f, py + y, w - 2 * side + 2 * f, hh); }
+    box(T.acc, x0 + side, py, w - 2 * side, u);
+    const fx2 = flare * u; box(T.body, x0 - fx2, py + face, w + 2 * fx2, lip); box(T.shade, x0 + w + fx2 - u, py + face, u, lip); box('#0000002e', x0 - fx2, py + face, w + 2 * fx2, u); box(T.dark, x0 + side - fx2, py + face, w - 2 * side + 2 * fx2, lip);
+    const jx = C.jx = Math.round(x0 + w * (ph ? 0.27 : 0.15)), by = py + Math.round(face * 0.66), bx = C.bx = Math.round(x0 + w * (ph ? 0.72 : 0.85)), v = u, d = press ? 2 * v : 0;
+    // joystick: base, stick and a red ball that leans with the ship
+    disc('#0000008c', jx, by + v, 8, 4, v); disc(T.shade, jx, by, 7, 3, v); for (let q = 0; q < 6; q++) box(T.lit, jx - v + Math.round(lean * q * 0.7) * v, by - q * v, 2 * v, v);
+    const kx = jx + lean * 4 * v, ky = by - 9 * v - (lean ? 0 : v); disc(T.acc, kx, ky, 5, 5, v); box(T.lit, kx - 2 * v, ky - 4 * v, 2 * v, v); box(T.lit, kx - 3 * v, ky - 3 * v, v, v);
+    // two fire buttons
+    [[bx - 9 * v, T.body, T.shade], [bx + 9 * v, T.body, T.shade]].forEach(([X, c, e], i) => { const Y = by - 3 * v - i * 2 * v; disc('#0000008c', X, Y + 2 * v, 8, 5, v); disc(e, X, Y + v, 6, 4, v); disc(c, X, Y - v + d, 6, 4, v); });
+    const lp = ph ? 1.6 : 2, ly = py + face + lip / 2 + lp * 0.2; words('MOVE', jx, ly, lp, T.body); words('FIRE', bx, ly, lp, T.body);
+  };
+  const drawCab = () => {
+    const { u, x0, w, side, sx, sy, sw, sh } = C; K.clearRect(0, 0, CW, CH);
+    // the frame: dark front, cream sides with one stripe each
+    box(T.dark, 0, 0, CW, CH); [0, w - side].forEach((X, z) => { box(T.body, X, 0, side, CH); box(z ? T.shade : T.lit, z ? CW - u : 0, 0, u, CH); if (!C.ph) box(T.acc, X + (z ? 1 : 2) * u, 0, 2 * u, CH); });
+    // the tube: rounded like old glass, in steps
+    const tube = (c, m) => { const R = [5, 3, 2, 1, 1]; K.fillStyle = c; const X = sx - m, Y = sy - m, Wd = sw + 2 * m, Hd = sh + 2 * m; K.fillRect(X, Y + R.length * u, Wd, Hd - 2 * R.length * u); R.forEach((q, i) => { K.fillRect(X + q * u, Y + i * u, Wd - 2 * q * u, u); K.fillRect(X + q * u, Y + Hd - (i + 1) * u, Wd - 2 * q * u, u); }); };
+    tube('#00000080', 2 * u); tube(T.shade, u); tube(T.tube, 0);
+    drawPanel();
+  };
   // start or restart: flash, the formation shatters and re-assembles row by row under a scan line, READY / GO
   function startGame() {
     if (!home || root.classList.contains('intro')) return;
@@ -336,19 +386,22 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     if (!game) scrollTo(0, 0);
     game = true; won = false; banner = null; fx = fy = 0; dir = 1; alive = total; score = 0; lives = 3; newBest = false;
     firing = keyL = keyR = false; stepI = 0; cue = 0;
-    dead.fill(0); bullets.length = bombs.length = debris.length = rubble.length = 0;
+    dead.fill(0); bullets.length = bombs.length = debris.length = rubble.length = 0; stickV = 0;
+    // first coin: the big wordmark's own pixels fly into the machine's screen. Restart: they shatter and re-form
+    const enter = !C, ax = new Float32Array(n), ay = new Float32Array(n);
+    if (enter) { s0 = cell - cell * 0.16; for (let k = 0; k < n; k++) { ax[k] = offX + hx[k] + x[k]; ay[k] = offY + hy[k] + y[k]; } layGame(); cv.parentElement.classList.add('cab-on'); }
+    lead = enter ? 650 : 0;
     for (let k = 0; k < n; k++) {
       x[k] = y[k] = vx[k] = vy[k] = 0;
+      if (enter) { bxo[k] = ax[k] - offX - hx[k]; byo[k] = ay[k] - offY - hy[k]; bdl[k] = 260 + gj[k] * 26 + Math.random() * 380; continue; }
       const a = Math.random() * Math.PI * 2, r = cell * (3 + Math.random() * 12);
       bxo[k] = Math.cos(a) * r * 1.6; byo[k] = Math.sin(a) * r * 0.7 - cell * 3;
       bdl[k] = 300 + gj[k] * 48 + Math.random() * 240;
     }
-    sc = Math.max(fine ? 3 : 4, Math.round(cell * (fine ? 0.5 : 0.7)));
-    const bar = document.querySelector('.hero-bar');
-    const floor = (bar ? bar.getBoundingClientRect().top : CH - 90) - cv.getBoundingClientRect().top - offY;
-    shipY = floor - 22 - MARK.length * sc; shipX = W / 2;
-    const now = gt; phase = 'boot'; phaseAt = now; flash(now, 0.45); shake(false);
-    nextStep = now + BOOT + 250; nextBomb = now + BOOT + 1100; safeUntil = now + BOOT + 500; lastShot = 0;
+    sc = C.low ? 2 : Math.max(3, Math.round(cell * 0.5));
+    shipY = PB - 16 - MARK.length * sc; shipX = lastShip = W / 2;
+    const now = gt; phase = 'boot'; phaseAt = now; if (!enter) { flash(now, 0.45); shake(false); }
+    nextStep = now + lead + BOOT + 250; nextBomb = now + lead + BOOT + 1100; safeUntil = now + lead + BOOT + 500; lastShot = 0;
     document.body.classList.add('wm-game');
     if (gameBtn) gameBtn.textContent = 'Exit game';
     hud = ''; setHud(fine ? 'Get ready' : 'Get ready · Drag anywhere to move, hold to fire');
@@ -358,9 +411,9 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     if (!game) return;
     game = false; phase = ''; banner = null;
     dead.fill(0); fx = fy = 0; bullets.length = bombs.length = rubble.length = 0; firing = false; hover = false; mx = my = -1e4;
-    document.body.classList.remove('wm-game');
+    document.body.classList.remove('wm-game'); cv.parentElement.classList.remove('cab-on'); C = null; stickV = 0; debris.length = 0; size();
     if (gameBtn) gameBtn.textContent = 'Insert coin';
-    hud = ''; setHud(HINT);
+    hud = null; setHud(HINT);
     if (!quiet) sfx.exit();
     replayIntro(!quiet);
   }
@@ -381,18 +434,18 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
   };
   const makeBanner = now => {
     const big = won ? 'CLEARED!' : 'GAME OVER';
-    const ps = Math.max(4, Math.round(Math.min(cell * 1.5, (CW - 40) * 0.92 / (big.length * 6)))), cy = Math.min(H / 2, shipY * 0.42);
+    const ps = Math.max(4, Math.round(Math.min(cell * 1.5, (PW - 40) * 0.92 / (big.length * 6)))), cy = Math.min(H / 2, shipY * 0.42);
     const pts = pixText(big, W / 2, cy, ps).map(p => {
       let sx, sy;
       if (rubble.length) { const r = rubble[(Math.random() * rubble.length) | 0]; sx = r.x; sy = r.y; }
-      else { sx = W / 2 + (Math.random() - 0.5) * CW; sy = -offY - 40 - Math.random() * 300; }
+      else { sx = W / 2 + (Math.random() - 0.5) * PW; sy = PT - 40 - Math.random() * 300; }
       return { tx: p[0], ty: p[1], sx, sy, d: Math.random() * 380 };
     });
     banner = { pts, ps, cy, at: now };
   };
 
   if (home) {
-    let dragX = null, dragShip = 0;
+    let dragX = null, dragShip = 0, steered = true;
     const at = e => {
       const b = cv.getBoundingClientRect(); mx = e.clientX - b.left - offX; my = e.clientY - b.top - offY;
       if (!fine && !game) return; hover = true;
@@ -400,19 +453,34 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
       if (e.pointerType === 'mouse') shipX = mx;
       else if (dragX !== null) shipX = dragShip + (e.clientX - dragX) * 1.4;  // touch: steer from anywhere, the finger never hides the ship
     };
-    cv.addEventListener('pointermove', at);
-    cv.addEventListener('pointerdown', e => {
-      if (e.button > 0) return;
-      if (game && e.pointerType !== 'mouse') { dragX = e.clientX; dragShip = shipX; try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
-      at(e); if (game && phase === 'play') firing = true;
+    cv.addEventListener('pointermove', e => { if (!game) at(e); });
+    cv.addEventListener('pointerdown', e => { if (!game && e.button <= 0) at(e); });
+    // while playing: the mouse steers from anywhere on the page. Touch: drag on the screen, or use the joystick and the fire buttons
+    const hold = new Map(), sync = () => { firing = phase === 'play' && [...hold.values()].some(v => v !== 'stick'); if (![...hold.values()].includes('stick')) stickV = 0; };
+    const tilt = e => { stickV = Math.max(-1, Math.min(1, (e.clientX - C.jx) / 34)); if (Math.abs(stickV) < 0.18) stickV = 0; };
+    addEventListener('pointermove', e => { if (!game) return; if (e.pointerType === 'mouse') { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) steered = true; return at(e); } const m = hold.get(e.pointerId); if (m === 'stick') tilt(e); else if (m === 'drag') at(e); });
+    addEventListener('pointerdown', e => {
+      if (!game || e.button > 0 || (e.target.closest && e.target.closest('a,button'))) return;
+      const b = cv.getBoundingClientRect(), py = e.clientY - b.top;
+      if (e.pointerType === 'mouse') { hold.set(e.pointerId, 'fire'); at(e); }
+      else {
+        try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+        if (py > C.py - 10) { const left = e.clientX - b.left < CW / 2; hold.set(e.pointerId, left ? 'stick' : 'fire'); if (left) tilt(e); }
+        else { hold.set(e.pointerId, 'drag'); dragX = e.clientX; dragShip = shipX; }
+      }
+      sync();
     });
-    const up = () => { firing = false; dragX = null; };
-    addEventListener('pointerup', e => { up(); if (e.pointerType !== 'mouse' && !game) setTimeout(() => { hover = false; mx = my = -1e4; }, 600); });
-    addEventListener('pointercancel', up);
+    const up = () => { hold.clear(); firing = false; dragX = null; stickV = 0; }, lift = e => { if (hold.get(e.pointerId) === 'drag') dragX = null; if (hold.delete(e.pointerId)) sync(); };
+    addEventListener('pointerup', e => { lift(e); if (e.pointerType !== 'mouse' && !game) setTimeout(() => { hover = false; mx = my = -1e4; }, 600); });
+    addEventListener('pointercancel', lift);
     addEventListener('blur', () => { up(); keyL = keyR = false; });
     cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = false; mx = my = -1e4; } });
-    if (gameBtn) gameBtn.addEventListener('click', () => { game ? exitGame() : startGame(); gameBtn.blur(); });
+    if (gameBtn) gameBtn.addEventListener('click', e => {
+      // the Exit button can land where Insert coin was: a second click without moving the mouse must not quit
+      if (game && e.detail && fine && !steered) return;
+      if (game) exitGame(); else { startGame(); steered = false; } gameBtn.blur();
+    });
     if (restartBtn) restartBtn.addEventListener('click', () => { startGame(); restartBtn.blur(); });
     if (soundBtn) soundBtn.addEventListener('click', () => {
       muted = !muted; try { localStorage.setItem('wm-mute', muted ? '1' : '0'); } catch (e) {}
@@ -463,15 +531,15 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     const tp = now - phaseAt, boot = game && phase === 'boot';
     if (game) {
       if (boot) {
-        if (cue === 0 && tp > 300) { cue = 1; sfx.ready(); }
-        if (cue === 1 && tp > 1450) { cue = 2; sfx.go(); flash(now, 0.18); }
-        if (tp > BOOT) { phase = 'play'; phaseAt = now; }
+        if (cue === 0 && tp - lead > 300) { cue = 1; sfx.ready(); }
+        if (cue === 1 && tp - lead > 1450) { cue = 2; sfx.go(); flash(now, 0.18); }
+        if (tp - lead > BOOT) { phase = 'play'; phaseAt = now; }
       }
       if (phase === 'end' && !banner && tp > (won ? 250 : 950)) makeBanner(now);
       if (phase === 'play') {
         // the formation marches sideways in steps, drops a row at each edge, and speeds up as it thins out
         if (now > nextStep) {
-          const lim = Math.max(cell, offX - 10);
+          const lim = Math.max(cell, Math.min((PW - W) / 2 - 10, cell * 16));
           if (Math.abs(fx + dir * cell) > lim) { dir = -dir; fy += cell; } else fx += dir * cell;
           nextStep = now + 90 + 420 * (alive / total);
           sfx.step(stepI++);
@@ -487,16 +555,20 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
         setHud('Score ' + pad4(score) + ' · Lives ' + '■'.repeat(lives) + '□'.repeat(3 - lives) + (fine ? ' · Hold to fire · Esc to exit' : ''));
       }
       if (phase === 'play' || boot) {
-        if (keyL) shipX -= cell * 0.9 * dt; if (keyR) shipX += cell * 0.9 * dt;
-        shipX = Math.max(-offX + shipW / 2 + 6, Math.min(CW - offX - shipW / 2 - 6, shipX));
+        shipX += ((keyR ? 1 : 0) - (keyL ? 1 : 0) + stickV) * Math.max(cell * 0.9, PW * 0.0125) * dt;
+        shipX = Math.max(PL + shipW / 2 + 6, Math.min(PR - shipW / 2 - 6, shipX));
+        // the machine's joystick and buttons follow what you do
+        const mv = shipX - lastShip; lastShip += mv * 0.35; const dv = stickV || (keyR ? 1 : 0) - (keyL ? 1 : 0), ln = dv ? Math.sign(dv) : Math.abs(mv) < 1.5 ? 0 : mv > 0 ? 1 : -1;
+        if (ln !== lean || firing !== press) { lean = ln; press = firing; drawPanel(); }
       }
+      if (phase === 'end' && (lean || press)) { lean = 0; press = false; drawPanel(); }
       const bv = Math.max(7, cell * 1.1);
       for (const b of bullets) { b.y -= bv * dt; b.c = -1; b.cy = -1e9; }
     }
     ctx.clearRect(-offX, -offY, CW, CH);
-    ctx.fillStyle = color;
+    ctx.fillStyle = game ? T.ph : color;
     const loading = t < INTRO_END;
-    let lastA = -1, lowest = -1e9;
+    let lastA = -1, lowest = -1e9, lit = true;
     for (let k = 0; k < n; k++) {
       if (game) {
         if (!core[k] || dead[k]) continue;
@@ -504,7 +576,10 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
         if (boot) {
           // shatter outward, then each row snaps back in turn
           const amt = ease(clamp(tp / 260)) * (1 - ease(clamp((tp - bdl[k]) / 500)));
-          px += bxo[k] * amt; py += byo[k] * amt; a = amt > 0.02 ? (Math.random() < 0.15 ? 0.3 : 0.8) : 1;
+          if (lead) {
+            const u = clamp((tp - bdl[k]) / 620), m = 1 - u * u * (3 - 2 * u), z = s + (s0 - s) * m;
+            if (m > 0) { if (lit !== m < 0.6) { lit = !lit; ctx.fillStyle = lit ? T.ph : color; } if (lastA !== 1) { ctx.globalAlpha = 1; lastA = 1; } ctx.fillRect(px + g / 2 + bxo[k] * m, py + g / 2 + byo[k] * m, z, z); continue; }
+          } else { px += bxo[k] * amt; py += byo[k] * amt; a = amt > 0.02 ? (Math.random() < 0.15 ? 0.3 : 0.8) : 1; }
         } else {
           if (py + cell > lowest) lowest = py + cell;
           for (const b of bullets) if (b.x >= px - bw / 2 && b.x <= px + cell + bw / 2 && b.y <= py + cell && b.y + bh + cell >= py && py > b.cy) { b.c = k; b.cy = py; }
@@ -531,30 +606,37 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     }
     if (game) {
       ctx.globalAlpha = 1;
+      // everything else stays inside the machine's screen
+      ctx.save(); ctx.beginPath(); ctx.rect(PL, PT, PW, PB - PT); ctx.clip(); ctx.fillStyle = T.ph;
+      if (tp > lead * 0.8 || !boot) {
+        const hp = C.ph ? 2 : 2.5, hm = C.ph ? 14 : 20, str = 'SCORE ' + pad4(score); drawText(str, PL + hm + (str.length * 6 - 1) * hp / 2, PT + hm + hp * 2.5, hp);
+        const lv = C.ph ? 1.25 : 1.5; for (let q = 0; q < 3; q++) { ctx.globalAlpha = q < lives ? 1 : 0.25; for (let j = 0; j < MARK.length; j++) for (let i = 0; i < MARK[j].length; i++) if (MARK[j][i] === '1') ctx.fillRect(PR - hm - (3 - q) * 16 * lv + 4 * lv + i * lv, PT + hm - lv * 2 + j * lv, lv * 0.9, lv * 0.9); }
+        ctx.globalAlpha = 1;
+      }
       if (boot) {
         // scan line sweeping down the screen, then READY (blinking) and GO!
-        const sl = clamp((tp - 200) / 1300);
+        const sl = clamp((tp - lead - 200) / 1300), bt = tp - lead;
         if (sl > 0 && sl < 1) {
-          const ly = -offY + CH * sl, lh = Math.max(2, cell * 0.2);
-          ctx.globalAlpha = 0.5; ctx.fillRect(-offX, ly, CW, lh);
-          ctx.globalAlpha = 0.12; ctx.fillRect(-offX, ly - cell * 3, CW, cell * 3);
+          const ly = PT + (PB - PT) * sl, lh = Math.max(2, cell * 0.2);
+          ctx.globalAlpha = 0.5; ctx.fillRect(PL, ly, PW, lh);
+          ctx.globalAlpha = 0.12; ctx.fillRect(PL, ly - cell * 3, PW, cell * 3);
           ctx.globalAlpha = 1;
         }
         const ps = Math.max(3, Math.round(cell * 0.75)), cy = (H + shipY) / 2;
-        if (tp > 300 && tp < 1400 && Math.floor((tp - 300) / 180) % 2 === 0) drawText('READY', W / 2, cy, ps);
-        if (tp >= 1450) drawText('GO!', W / 2, cy, Math.round(ps * (1.6 - 0.5 * ease(clamp((tp - 1450) / 250)))));
+        if (bt > 300 && bt < 1400 && Math.floor((bt - 300) / 180) % 2 === 0) drawText('READY', W / 2, cy, ps);
+        if (bt >= 1450) drawText('GO!', W / 2, cy, Math.round(ps * (1.6 - 0.5 * ease(clamp((bt - 1450) / 250)))));
       }
       for (let i = bullets.length - 1; i >= 0; i--) {
         const b = bullets[i];
         if (b.c >= 0) { blast(b.c); bullets.splice(i, 1); continue; }
-        if (b.y + bh < -offY) { bullets.splice(i, 1); continue; }
+        if (b.y + bh < PT) { bullets.splice(i, 1); continue; }
         ctx.fillRect(b.x - bw / 2, b.y, bw, bh);
       }
       const hit = now > safeUntil && phase === 'play';
       const fall = Math.max(2.4, cell * 0.32);
       for (let i = bombs.length - 1; i >= 0; i--) {
         const b = bombs[i]; b.y += fall * dt;
-        if (b.y > CH - offY) { bombs.splice(i, 1); continue; }
+        if (b.y > PB) { bombs.splice(i, 1); continue; }
         if (hit && b.y + cell > shipY && b.y < shipY + shipH && Math.abs(b.x - shipX) < shipW / 2) {
           bombs.splice(i, 1); lives--; safeUntil = now + 1500; burst(shipX, shipY + shipH / 2, 26, 0.6);
           if (lives <= 0) { endGame(false, now); break; }  // endGame clears the bombs: stop looping over them
@@ -572,7 +654,7 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
       // the ship: the pixel D logo (rises into place during the countdown)
       const lost = phase === 'end' && !won;
       if (!lost && (now > safeUntil || boot || Math.floor(now / 110) % 2)) {
-        const rise = boot ? (1 - ease(clamp((tp - 900) / 700))) * (CH - offY - shipY + 10) : 0;
+        const rise = boot ? (1 - ease(clamp((tp - lead - 900) / 700))) * (PB - shipY + 10) : 0;
         const sx = shipX - shipW / 2, sg = sc > 3 ? 1 : 0.5;
         for (let j = 0; j < MARK.length; j++) for (let i = 0; i < MARK[j].length; i++)
           if (MARK[j][i] === '1') ctx.fillRect(Math.round(sx + i * sc), Math.round(shipY + rise + j * sc), sc - sg, sc - sg);
@@ -619,7 +701,8 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     }
     // screen flash
     const fa = flashMax * (1 - (now - flashAt) / 280);
-    if (fa > 0.01) { ctx.globalAlpha = fa; ctx.fillRect(-offX, -offY, CW, CH); }
+    if (fa > 0.01) { ctx.globalAlpha = fa; if (game) ctx.fillRect(PL, PT, PW, PB - PT); else ctx.fillRect(-offX, -offY, CW, CH); }
+    if (game) ctx.restore();
     ctx.globalAlpha = 1;
     requestAnimationFrame(frame);
   }

@@ -43,7 +43,7 @@ html.intro .wm-hint{opacity:0}
 .wm-btn:hover,.wm-btn:focus-visible{background:var(--fg);color:var(--bg);outline:0}
 .wm-game .wm-btn::before{border:0;width:7px;height:7px;background:currentColor}
 .is-home:not(.wm-live) .wm-btn,html.intro .wm-btn{pointer-events:none}
-.wm-game .wm-hint{top:76px!important;color:var(--fg)}
+.wm-game .wm-hint{color:var(--fg)}
 .wm-game .wm-hint [data-hint]{font-variant-numeric:tabular-nums}
 .wm-game.is-home.wm-live .wm-stage canvas{touch-action:none}
 .is-home:not(.wm-live) .wm-hint{opacity:0}
@@ -408,7 +408,7 @@ main figure video[data-auto]{background:var(--card)}
 .wm-stage canvas.shk2{animation:shk2 .7s steps(12)}
 @keyframes shk{0%,100%{transform:none}20%{transform:translate(-5px,2px)}40%{transform:translate(4px,-3px)}60%{transform:translate(-3px,3px)}80%{transform:translate(2px,-2px)}}
 @keyframes shk2{0%,100%{transform:none}10%{transform:translate(-12px,6px)}20%{transform:translate(10px,-8px)}30%{transform:translate(-9px,-4px)}40%{transform:translate(8px,7px)}50%{transform:translate(-6px,3px)}60%{transform:translate(5px,-5px)}70%{transform:translate(-4px,2px)}80%{transform:translate(3px,-2px)}90%{transform:translate(-1px,1px)}}
-.wm-stage::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);transition:opacity .4s steps(4)}
+.wm-stage::before{content:"";position:absolute;left:var(--sx,0);top:var(--sy,0);width:var(--sw,100%);height:var(--sh,100%);z-index:2;pointer-events:none;opacity:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.14) 0 1px,transparent 1px 3px);transition:opacity .4s steps(4)}
 .wm-game .wm-stage::before{opacity:1}
 @media (prefers-reduced-motion: reduce){.wm-stage canvas.shk,.wm-stage canvas.shk2{animation:none}}
 @media (max-width:720px){
@@ -627,3 +627,15 @@ main figure video[data-auto]{background:var(--card)}
 .verb-b{display:flex;flex-direction:column;justify-content:space-between;gap:28px;margin-top:26px}.verb-b .about-lead{font-size:17px;line-height:1.55}
 .verb-f{display:flex;align-items:center;gap:18px;color:var(--mute);font-size:16px;line-height:1}.verb-d{display:flex;margin-left:-6px}.verb-d button{width:21px;height:28px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}.verb-d button::before{content:"";width:9px;height:9px;background:#4a4643;transition:background .2s}.verb-d button.on::before,.verb-d button:hover::before{background:var(--fg)}
 @media (max-width:900px){.verb{grid-template-columns:1fr;grid-template-rows:none}.verb-i{grid-column:1;grid-row:auto;margin-top:26px}.verb-b{flex-direction:column-reverse;margin-top:14px;gap:14px}.verb-d button{width:18px}.verb-f{gap:12px}}
+/* the arcade machine that slides up around the game */
+.wm-stage #cab{pointer-events:none!important;opacity:0;transform:translateY(102%)}
+.wm-stage.cab-on #cab{opacity:1;transform:none;transition:transform .62s steps(14)}
+.wm-game .hero-bar{opacity:0!important;pointer-events:none}
+.wm-game .wm-hint [data-hint]{display:none}
+.wm-game .wm-hint{transition:none;animation:cabhint .3s .7s both}
+@keyframes cabhint{from{opacity:0}to{opacity:1}}
+.wm-game .wm-btn{border-color:#E9DCC066;color:#E9DCC0}
+.wm-game .wm-btn:hover,.wm-game .wm-btn:focus-visible{background:#E9DCC0;border-color:#E9DCC0;color:#2A1A12}
+@media (prefers-reduced-motion: reduce){.wm-stage.cab-on #cab{transition:none}}
+.wm-game .wm-stage::before{transition:opacity .3s .6s;background:radial-gradient(ellipse at 50% 45%,rgba(255,190,110,.09),transparent 55%),radial-gradient(ellipse at center,transparent 62%,rgba(0,0,0,.34) 100%),repeating-linear-gradient(to bottom,rgba(0,0,0,.26) 0 1px,transparent 1px 3px)}
+.cab-on #wordmark{filter:drop-shadow(0 0 5px var(--ph,transparent))}
