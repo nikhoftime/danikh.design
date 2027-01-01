@@ -271,7 +271,7 @@ def home():
     able = [s for s in WORK_ORDER if 'id="play"' in project(s)]
     able = [s for s in does if s in able] + [s for s in able if s not in does]
     verbs = json.dumps([['played with', 'The arcade game', '', 'media/site-game.webp']] + [[does.get(s, 'tried out'), PROJECTS[s]['TITLE'].split(':')[0],
-            f'projects/{s}.html#' + ('scan' if s == 'decode' else 'play'), media(PROJECTS[s]['COVER'], pre, thumb=True)] for s in able], ensure_ascii=False)
+            f'projects/{s}.html', media(PROJECTS[s]['COVER'], pre, thumb=True)] for s in able], ensure_ascii=False)
     body = f'''<section class="hero">
   <h1 class="sr-only">Danikh Nizam — danikh.design</h1>
   <div class="hero-bar caps">
@@ -305,19 +305,6 @@ def home():
   </div>
 </section>
 
-<section class="h-site" id="this-site">
-  <div class="wrap">
-    <h2 class="info-h caps reveal"><span>About this site</span></h2>
-    <div class="verb reveal" data-verb>
-      <div class="verb-a"><p class="h-big">This site is meant to be <a class="verb-w" href="#top" data-play>played with.</a></p><canvas class="verb-c" aria-hidden="true"></canvas></div>
-      <a class="verb-i" href="#top" tabindex="-1" aria-hidden="true"><img src="media/site-game.webp" width="1000" height="667" alt="" loading="lazy"><canvas></canvas></a>
-      <div class="verb-b"><p class="about-lead">Instead of only showing photos and videos, I rebuilt this portfolio so you can try the work yourself. The wordmark at the top is an arcade game, and pieces of my projects have been remade to run in your browser, on desktop or your phone.</p>
-        <div class="verb-f"><div class="verb-d"></div><span class="verb-n">The arcade game</span></div></div>
-    </div>
-    <script type="application/json" id="verb-data">{verbs}</script>
-  </div>
-</section>
-
 <section class="h-work" id="work">
   <div class="wrap">
     <h2 class="info-h caps reveal"><span>Selected work</span></h2>
@@ -340,6 +327,19 @@ def home():
         <span class="link-btn caps">View the exhibition <span aria-hidden="true">→</span></span>
       </div>
     </a>
+  </div>
+</section>
+
+<section class="h-site" id="this-site">
+  <div class="wrap">
+    <h2 class="info-h caps reveal"><span>About this site</span></h2>
+    <div class="verb reveal" data-verb>
+      <div class="verb-a"><p class="h-big">This site is meant to be <a class="verb-w" href="#top" data-play>played with.</a></p><canvas class="verb-c" aria-hidden="true"></canvas></div>
+      <a class="verb-i" href="#top" tabindex="-1" aria-hidden="true"><img src="media/site-game.webp" width="1000" height="667" alt="" loading="lazy"><canvas></canvas></a>
+      <div class="verb-b"><p class="about-lead">Instead of only showing photos and videos, I rebuilt this portfolio so you can try the work yourself. The wordmark at the top is an arcade game, and pieces of my projects have been remade to run in your browser, on desktop or your phone.</p>
+        <div class="verb-f"><div class="verb-d"></div><span class="verb-n">The arcade game</span></div></div>
+    </div>
+    <script type="application/json" id="verb-data">{verbs}</script>
   </div>
 </section>
 
@@ -560,8 +560,7 @@ def project(slug):
                     # runs inline straight away (lazy: only once it scrolls near the screen)
                     full = (f'<button type="button" class="frame-full caps">Full screen ↗</button>' if url == 'FULLSCREEN'
                             else f'<a href="{esc(url)}" target="_blank" rel="noopener">Open full screen ↗</a>')
-                    did = ' id="scan"' if src == 'decode/index.html?s=1' else first()
-                    out.append(f'<div{did} class="{"frame part on reveal" if key == "PART" else "frame on reveal"}"><div class="frame-top caps"><i></i><i></i><i></i><span>{esc(name)}</span><em>Live</em></div><div class="frame-view"><iframe src="{pre}media/demos/{src}" title="{esc(name)}" loading="lazy" allow="autoplay; fullscreen" allowfullscreen></iframe></div><p class="frame-bar caps"><span>Interactive · {"scroll inside to explore" if key == "PART" else "click to explore"}</span>{full}</p></div>')
+                    out.append(f'<div{first()} class="{"frame part on reveal" if key == "PART" else "frame on reveal"}"><div class="frame-top caps"><i></i><i></i><i></i><span>{esc(name)}</span><em>Live</em></div><div class="frame-view"><iframe src="{pre}media/demos/{src}" title="{esc(name)}" loading="lazy" allow="autoplay; fullscreen" allowfullscreen></iframe></div><p class="frame-bar caps"><span>Interactive · {"scroll inside to explore" if key == "PART" else "click to explore"}</span>{full}</p></div>')
                     continue
                 else:
                     go = f'<a class="frame-go" href="{esc(url)}" target="_blank" rel="noopener"><span class="caps">{esc(lab)} ↗</span></a>'
