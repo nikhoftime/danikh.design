@@ -695,6 +695,30 @@ box.addEventListener('click', e => {
 });
 })();
 
+// About this site: the last word changes into every way you can play, and the picture follows in the same pixels
+(() => {
+const box = document.querySelector('[data-verb]'), data = document.getElementById('verb-data'); if (!box || !data) return;
+const V = JSON.parse(data.textContent), a = box.querySelector('.verb-w'), cv = box.querySelector('.verb-c'), X = cv.getContext('2d'), nm = box.querySelector('.verb-n'), dots = box.querySelector('.verb-d'), fig = box.querySelector('.verb-i'), img = fig.querySelector('img'), pc = fig.querySelector('canvas'), Y = pc.getContext('2d'), game = document.getElementById('wm-game');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches, GX = 30, GY = 20, order = Array.from({ length: GX * GY }, (_, i) => i).map(i => [i, Math.random() * .8 + (i % GX) / GX * .5]).sort((p, q) => p[1] - q[1]).map(p => p[0]);
+let cur = 0, P = [], t0 = 0, next = 0, hover = false, vis = false, raf = 0, W = 0, H = 0, D = 1, from = null, done = 0, loaded = false;
+const pics = V.map((v, i) => i ? null : img), pic = i => { if (!pics[i]) { pics[i] = new Image(); pics[i].src = V[i][3]; } return pics[i]; };
+V.forEach((v, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', v[0] + ': ' + v[1]); b.addEventListener('click', () => { go(i); next = performance.now() + 7000; }); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { go(i); hover = true; } }); b.addEventListener('pointerleave', () => { hover = false; next = performance.now() + 1600; }); dots.append(b); });
+const size = () => { D = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * D; cv.height = H * D; pc.width = Math.round(pc.clientWidth * D / GX) * GX; pc.height = Math.round(pc.clientHeight * D / GY) * GY; full(cur); };
+const cells = (im, n0, n1) => { if (!im.complete || !im.naturalWidth) return false; const w = pc.width / GX, h = pc.height / GY, sw = im.naturalWidth / GX, sh = im.naturalHeight / GY; for (let k = n0; k < n1; k++) { const c = order[k] % GX, r = Math.floor(order[k] / GX); Y.drawImage(im, c * sw, r * sh, sw, sh, c * w, r * h, w, h); } return true; };
+const full = i => { const im = pic(i), d = () => { if (i === cur) Y.drawImage(im, 0, 0, pc.width, pc.height); }; im.complete && im.naturalWidth ? d() : im.addEventListener('load', d, { once: true }); };
+// the word as small squares
+const grid = () => { const r = a.getBoundingClientRect(), b = cv.getBoundingClientRect(), cs = getComputedStyle(a), fs = parseFloat(cs.fontSize), g = Math.max(3, Math.round(fs / 13)), c = document.createElement('canvas'), w = Math.ceil(r.width) + 4, h = Math.ceil(r.height) + 6, x = c.getContext('2d', { willReadFrequently: true }); c.width = w; c.height = h; x.font = `500 ${fs}px Switzer`; if ('letterSpacing' in x) x.letterSpacing = cs.letterSpacing; const m = x.measureText('x'); x.fillText(a.textContent, 0, r.height / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
+  const d = x.getImageData(0, 0, w, h).data, o = []; for (let j = 0; j + g <= h; j += g) for (let i = 0; i + g <= w; i += g) { let s = 0; for (let v = 0; v < g; v++) for (let u = 0; u < g; u++) s += d[((j + v) * w + i + u) * 4 + 3]; if (s > g * g * 112) o.push([r.left - b.left + i, r.top - b.top + j, g]); } return o; };
+const show = i => { const v = V[i]; a.textContent = v[0] + '.'; a.href = fig.href = v[2] || '#top'; nm.textContent = v[1]; [...dots.children].forEach((d, n) => d.classList.toggle('on', n === i)); };
+const go = i => { if (i === cur) return; pic(i); pic((i + 1) % V.length); if (still) { cur = i; show(i); full(i); return; } const A = grid(); cur = i; show(i); const B = grid(), n = Math.max(A.length, B.length); P = []; if (A.length && B.length) for (let k = 0; k < n; k++) P.push({ a: A[Math.floor(k * A.length / n)], b: B[Math.floor(k * B.length / n)], d: Math.random() * .22, s: (Math.random() - .5) * 34 }); t0 = performance.now(); done = 0; a.style.opacity = P.length ? 0 : ''; };
+const loop = now => { raf = 0; if (!vis) return; if (cv.clientWidth !== W || cv.clientHeight !== H) size(); if (!next) next = now + 2200; if (!hover && !still && now > next) { go((cur + 1) % V.length); next = now + 2900; }
+  if (t0 && done < order.length) { const n = Math.min(order.length, Math.floor((now - t0) / 700 * order.length)); if (n > done && cells(pic(cur), done, n)) done = n; if (done >= order.length) full(cur); }
+  X.setTransform(D, 0, 0, D, 0, 0); X.clearRect(0, 0, W, H); if (P.length) { X.fillStyle = '#F2F1EE'; const u = (now - t0) / 620; P.forEach(p => { let k = Math.max(0, Math.min(1, (u - p.d) / .78)); k = k * k * (3 - 2 * k); X.fillRect(Math.round(p.a[0] + (p.b[0] - p.a[0]) * k), Math.round(p.a[1] + (p.b[1] - p.a[1]) * k + Math.sin(k * Math.PI) * p.s), p.a[2] - 1, p.a[2] - 1); }); if (u >= 1.02) { P = []; a.style.opacity = ''; X.clearRect(0, 0, W, H); } } raf = requestAnimationFrame(loop); };
+[a, fig].forEach(l => { l.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hover = true; }); l.addEventListener('pointerleave', () => { hover = false; next = performance.now() + 1400; }); l.addEventListener('focus', () => { hover = l.matches(':focus-visible'); }); l.addEventListener('blur', () => { hover = false; });
+  l.addEventListener('click', e => { if (V[cur][2]) return; e.preventDefault(); if (game && !document.body.classList.contains('wm-game')) game.click(); else scrollTo({ top: 0, behavior: 'smooth' }); }); });
+document.fonts.ready.then(() => { show(0); new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; if (vis) { if (!loaded) { loaded = true; size(); pic(1); } if (!raf) raf = requestAnimationFrame(loop); } }, { threshold: .2 }).observe(box); });
+})();
+
 // Project wall (desktop only): archive header band + hero backdrop
 (() => {
 const ph = matchMedia('(max-width: 700px)').matches, NC = ph ? 3 : 6;
