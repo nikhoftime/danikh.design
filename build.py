@@ -25,12 +25,12 @@ YEAR = '2026'
 
 # Order on the home page, and the newest-first order used on the Work page and for prev/next.
 HOME_ORDER = ['decode', 'path', 'simon', 'soundlab']
-# what the home page says under each cover: one sentence and two boxed categories (the full list stays on the project page)
+# the sentence under each cover on the home page
 HOME_LINES = {
-    'decode': ('A seven-station exhibition that reveals the hidden side of the QR code.', ['Interaction Design', 'Creative Computing']),
-    'path': ('A fictional 2040 system that scores how families care for their elders.', ['Speculative Design', 'Human-AI Interaction']),
-    'simon': ('An on-call simulator for junior doctors, on Apple Vision Pro.', ['Spatial Computing', '3D UX/UI']),
-    'soundlab': ('A retail space that takes new guitarists from imitation to confidence.', ['Spatial Design', 'Interaction Design']),
+    'decode': 'A seven-station exhibition that reveals the hidden side of the QR code.',
+    'path': 'A fictional 2040 system that scores how families care for their elders.',
+    'simon': 'An on-call simulator for junior doctors, on Apple Vision Pro.',
+    'soundlab': 'A retail space that takes new guitarists from imitation to confidence.',
 }
 WORK_ORDER = ['codedlife', 'beyondboundaries', 'path', 'soundlab', 'designtype', 'kalian-joget-joget', 'decode', 'simon', 'minda', 'bistrobox', 'pickabook', 'onepoint', 'lilypad', 'meritbadges']
 
@@ -217,7 +217,6 @@ def page(title, body, pre, current='', home=False, path='/', desc=DEFAULT_DESC, 
 <link rel="apple-touch-icon" href="{pre}apple-touch-icon.png">
 {JSONLD if home else ''}
 <link rel="preload" href="{pre}fonts/switzer-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{pre}fonts/danikh-pixel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{pre}style.css">
 {extra_head}{INTRO_HEAD if home else ''}{ANALYTICS}</head>
 <body class="{'is-home' if home else 'is-sub'}">
@@ -252,9 +251,9 @@ def card(p, pre, idx=None):
     wip = '<span class="wip caps"><i></i>In progress</span>' if p.get('STATUS') else ''
     num = f'<span class="card-num caps">{idx:02d}</span>' if idx else ''
     year = p.get('YEAR', '2026')
-    line, two = HOME_LINES.get(p['SLUG'], ('', [t.strip() for t in p['TAGS'].split(',')][:2]))
+    line = HOME_LINES.get(p['SLUG'], '')
     line = f'<p class="card-line">{esc(line)}</p>' if line else ''
-    tags = ''.join(f'<li>{esc(t)}</li>' for t in two)
+    tags = ''.join(f'<li>{esc(t)}</li>' for t in (x.strip() for x in p['TAGS'].split(',')))
     return f'''<a class="card reveal" href="{pre}projects/{p["SLUG"]}.html">
   <div class="thumb"><img src="{media(p["COVER"], pre, thumb=True)}" width="1000" height="667" alt="{esc(p["TITLE"])} cover" loading="lazy">{wip}<span class="view caps">View project ↗</span></div>
   <div class="card-row">{num}<h3>{esc(p.get("CARD", p["TITLE"]))}</h3><span class="card-year caps">{year}</span></div>

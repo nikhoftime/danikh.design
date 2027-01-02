@@ -1,4 +1,3 @@
-@font-face{font-family:'Danikh Pixel';font-weight:400;font-style:normal;font-display:swap;src:url('fonts/danikh-pixel.woff2') format('woff2')}
 @font-face{font-family:'Switzer';font-weight:400;font-style:normal;font-display:swap;src:url('fonts/switzer-latin-400-normal.woff2') format('woff2')}
 @font-face{font-family:'Switzer';font-weight:500;font-style:normal;font-display:swap;src:url('fonts/switzer-latin-500-normal.woff2') format('woff2')}
 @font-face{font-family:'Switzer';font-weight:600;font-style:normal;font-display:swap;src:url('fonts/switzer-latin-600-normal.woff2') format('woff2')}
@@ -648,12 +647,14 @@ main figure video[data-auto]{background:var(--card)}
 .wm-game .wm-hint{z-index:4;pointer-events:none}
 @media (max-width:719px){.wm-game .wm-hint{flex-wrap:nowrap;gap:6px;padding:0 10px}.wm-game .wm-btn{min-height:36px;white-space:nowrap}}
 @media (max-width:359px){.wm-game .wm-btn{padding:7px 6px;gap:5px;letter-spacing:0}}
-/* type: section titles in the arcade game's own letters (one pixel of the letter = 3px), small labels in plain Switzer without capitals */
+/* small labels without capitals; section titles keep the small grey capitals */
 .caps{font-size:14px;letter-spacing:-.005em;text-transform:none}
-.info-h.caps{font-family:'Danikh Pixel','Switzer',sans-serif;font-weight:400;font-size:21px;line-height:1;letter-spacing:0;text-transform:uppercase;color:var(--fg);margin-bottom:22px}
-/* project captions on the home page: bigger name, one sentence, boxed categories */
+.info-h.caps{font-size:12px;letter-spacing:.02em;text-transform:uppercase}
+/* project captions on the home page: bigger name, one sentence, every category in a pixel box (the Info page's interests share the box) */
 .card-row{border-top:0;padding-top:0;margin-top:18px}
 .card h3{font-size:clamp(22px,2.1vw,28px);letter-spacing:-.025em}
 .card-line{margin-top:6px;max-width:34em;font-size:16.5px;line-height:1.45;color:#D9D7D2;text-wrap:pretty}
 .card-tags{list-style:none;display:flex;flex-wrap:wrap;gap:12px;margin-top:17px;padding:0 2px 2px}
-.card-tags li{padding:6px 10px;font-size:13px;line-height:1.3;color:#D9D7D2;box-shadow:0 -2px #6b6762,0 2px #6b6762,-2px 0 #6b6762,2px 0 #6b6762}  /* four shadows leave the corners out: a pixel frame */
+.card-tags li,.chips li{padding:6px 10px;border:0;border-radius:0;background:none;font-size:13px;line-height:1.3;color:#D9D7D2;box-shadow:0 -2px #6b6762,0 2px #6b6762,-2px 0 #6b6762,2px 0 #6b6762}  /* four shadows leave the corners out: a pixel frame */
+.chips{gap:12px;padding:0 2px 2px}
+.chips li:hover{background:none}
