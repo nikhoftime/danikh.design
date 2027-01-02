@@ -266,6 +266,12 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     hurt: () => { noise(0.4, 0.8, 0, 200); tone(260, 45, 0.45, 'sawtooth', 0.35); },
     over: () => { noise(0.9, 0.9, 0, 110); tone(160, 30, 0.9, 'sawtooth', 0.4); [392, 349, 311, 262, 196].forEach((f, i) => tone(f, f * 0.96, 0.2, 'square', 0.38, 0.7 + i * 0.18)); tone(98, 49, 0.9, 'triangle', 0.9, 1.6); },
     win: () => { [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, f, 0.1, 'square', 0.4, i * 0.085)); },
+    drop: () => [880, 1175].forEach((f, i) => tone(f, f, 0.07, 'square', 0.22, i * 0.07)),
+    power: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.07, 'square', 0.4, i * 0.05)),
+    laser: () => tone(1500, 900, 0.05, 'sawtooth', 0.12),
+    block: () => { noise(0.15, 0.4, 0, 2500); tone(700, 300, 0.2, 'square', 0.3); },
+    ready2: () => [1047, 1047, 1568].forEach((f, i) => tone(f, f, 0.07, 'square', 0.35, i * 0.09)),
+    super: () => { noise(0.7, 0.8, 0, 160); tone(110, 880, 0.55, 'sawtooth', 0.4); [523, 784, 1047, 1568].forEach((f, i) => tone(f, f, 0.1, 'square', 0.35, 0.1 + i * 0.08)); },
     exit: () => { [784, 523, 392, 262].forEach((f, i) => tone(f, f, 0.07, 'square', 0.3, i * 0.055)); },
   };
   // sound is a bonus: if the phone refuses it (recording, silent mode, interrupted audio), carry on silently
@@ -275,7 +281,7 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
 
   // ---- pixel font for the arcade banners (5x5) ----
   const FONT = {
-    F: '1111110000111101000010000', A: '0111010001111111000110001', B: '1111010001111101000111110', C: '0111110000100001000001111', D: '1111010001100011000111110',
+    F: '1111110000111101000010000', H: '1000110001111111000110001', U: '1000110001100011000101110', A: '0111010001111111000110001', B: '1111010001111101000111110', C: '0111110000100001000001111', D: '1111010001100011000111110',
     E: '1111110000111101000011111', G: '0111110000100111000101111', I: '1111100100001000010011111', L: '1000010000100001000011111',
     M: '1000111011101011000110001', N: '1000111001101011001110001', O: '0111010001100011000101110', P: '1111010001111101000010000',
     R: '1111010001111101001010001', S: '0111110000011100000111110', T: '1111100100001000010000100', V: '1000110001100010101000100',
@@ -318,16 +324,49 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
       debris.push({ x: bx, y: by, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - cell * 0.15, life: 1 });
     }
   };
-  const blast = k => {
-    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+  // ---- superpowers: capsules fall out of the letters you hit, and the SUPER button charges with every pixel ----
+  const POWERS = {
+    'TRIPLE': { ms: 9000, icon: ['1001001', '1001001', '0101010', '0101010', '0011100', '0001000'] },
+    'LASER': { ms: 5500, icon: ['0001000', '0011100', '0011100', '0011100', '0011100', '0001000'] },
+    'BIG SHOT': { ms: 9000, icon: ['0011100', '0111110', '1111111', '1111111', '0111110', '0011100'] },
+    'SHIELD': { icon: ['1111111', '1000001', '1000001', '0100010', '0010100', '0001000'] },
+    'BONUS LIFE': { icon: ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'] },
+  };
+  const SUPER = 280;  // pixels to fill the SUPER button
+  let pw = '', pwEnd = 0, shield = false, charge = 0, sup = null, drop = null, fed = 0, bag = [], toast = null, nextBurn = 0, nextPop = 0, beam = 0, lvl = -1;
+  const calm = () => { pw = ''; shield = false; charge = 0; sup = null; drop = null; fed = 40; bag = []; toast = null; nextPop = 0; beam = 0; };
+  const say = (str, ms) => { toast = { str, at: gt, ms: ms || 1500 }; };
+  const kill = q => {
+    dead[q] = 1; alive--; score += 10; fed++;
+    if (!sup && charge < 1) { charge = Math.min(1, charge + 1 / SUPER); if (charge === 1) { sfx.ready2(); say(fine ? 'SUPER READY! PRESS S' : 'SUPER READY!', 2200); } }
+    burst(hx[q] + fx + cell / 2, hy[q] + fy + cell / 2, 2, 0.3);
+    // every so often a hit knocks a capsule loose. Running low on lives makes a life more likely
+    if (fed >= 120 && !drop && !sup && alive > 60) {
+      fed = 0; if (!bag.length) bag = ['TRIPLE', 'LASER', 'SHIELD', 'BIG SHOT'].sort(() => Math.random() - 0.5);
+      let type = lives < 3 && Math.random() < (lives === 1 ? 0.6 : 0.3) ? 'BONUS LIFE' : bag.pop(); if (type === 'SHIELD' && shield) type = 'TRIPLE';
+      drop = { x: hx[q] + fx, y: hy[q] + fy, type }; sfx.drop();
+    }
+  };
+  // a hit clears a round patch of pixels, r cells wide from the middle
+  const blast = (k, r) => {
+    const w = Math.floor(r);
+    for (let dj = -w; dj <= w; dj++) for (let di = -w; di <= w; di++) {
       const i = gi[k] + di, j = gj[k] + dj;
-      if (i < 0 || j < 0 || i >= WM.w || j >= WM.h) continue;
+      if (di * di + dj * dj > r * r || i < 0 || j < 0 || i >= WM.w || j >= WM.h) continue;
       const q = idx[j * WM.w + i];
-      if (q < 0 || !core[q] || dead[q]) continue;
-      dead[q] = 1; alive--; score += 10;
-      burst(hx[q] + fx + cell / 2, hy[q] + fy + cell / 2, 2, 0.3);
+      if (q >= 0 && core[q] && !dead[q]) kill(q);
     }
     sfx.pop();
+  };
+  const grab = type => {
+    sfx.power(); buzz(30); say(type + '!'); flash(gt, 0.15);
+    if (type === 'SHIELD') shield = true; else if (type === 'BONUS LIFE') lives = Math.min(3, lives + 1); else { pw = type; pwEnd = gt + POWERS[type].ms; }
+  };
+  // SUPER: a giant pixel D takes off from the ship and ploughs through the letters
+  const goSuper = () => {
+    if (phase !== 'play' || charge < 1 || sup) return;
+    const gs = Math.max(4, Math.round(W * 0.34 / MARK[0].length)); charge = 0; toast = null;
+    sup = { x: shipX, y: shipY - MARK.length * gs * 0.6, gs }; sfx.super(); flash(gt, 0.35); shake(true); buzz([40, 30, 90]); safeUntil = Math.max(safeUntil, gt + 900);
   };
   // ---- the arcade machine: a flat pixel cabinet around the game. PL..PB is its screen, measured from the wordmark's origin ----
   const cab = document.getElementById('cab'), K = cab && cab.getContext('2d');
@@ -366,9 +405,12 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     // joystick: base, stick and a red ball that leans with the ship
     disc('#0000008c', jx, by + v, 8, 4, v); disc(T.shade, jx, by, 7, 3, v); for (let q = 0; q < 6; q++) box(T.lit, jx - v + Math.round(lean * q * 0.7) * v, by - q * v, 2 * v, v);
     const kx = jx + lean * 4 * v, ky = by - 9 * v - (lean ? 0 : v); disc(T.acc, kx, ky, 5, 5, v); box(T.lit, kx - 2 * v, ky - 4 * v, 2 * v, v); box(T.lit, kx - 3 * v, ky - 3 * v, v, v);
-    // two fire buttons
-    [[bx - 9 * v, T.body, T.shade], [bx + 9 * v, T.body, T.shade]].forEach(([X, c, e], i) => { const Y = by - 3 * v - i * 2 * v; disc('#0000008c', X, Y + 2 * v, 8, 5, v); disc(e, X, Y + v, 6, 4, v); disc(c, X, Y - v + d, 6, 4, v); });
-    const lp = ph ? 1.6 : 2, ly = py + face + lip / 2 + lp * 0.2; words('MOVE', jx, ly, lp, T.body); words('FIRE', bx, ly, lp, T.body);
+    // fire, and SUPER, which fills with colour as it charges and blinks when it is ready
+    const b1 = bx - 12 * v, b2 = C.b2 = bx + 12 * v, Y1 = by - 3 * v, Y2 = Y1 - v, full = charge >= 1, d2 = sup ? 2 * v : 0;
+    disc('#0000008c', b1, Y1 + 2 * v, 8, 5, v); disc(T.shade, b1, Y1 + v, 6, 4, v); disc(T.body, b1, Y1 - v + d, 6, 4, v);
+    disc('#0000008c', b2, Y2 + 2 * v, 8, 5, v); disc('#8A3316', b2, Y2 + v, 6, 4, v); disc(full && lvl === 9 ? T.lit : full ? T.acc : T.shade, b2, Y2 - v + d2, 6, 4, v);
+    if (!full && charge > 0) { const k2 = Math.round(charge * 8); K.save(); K.beginPath(); K.rect(b2 - 7 * v, Y2 - v + d2 + (4 - k2) * v, 14 * v, k2 * v); K.clip(); disc(T.acc, b2, Y2 - v + d2, 6, 4, v); K.restore(); }
+    const lp = ph ? 1.6 : 2, ly = py + face + lip / 2 + lp * 0.2; words('MOVE', jx, ly, lp, T.body); words('FIRE', b1, ly, lp, T.body); words('SUPER', b2, ly, lp, full ? T.ph : T.body);
   };
   const drawCab = () => {
     const { u, x0, w, side, sx, sy, sw, sh } = C; K.clearRect(0, 0, CW, CH);
@@ -385,7 +427,7 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     audio();
     if (!game) scrollTo(0, 0);
     game = true; won = false; banner = null; fx = fy = 0; dir = 1; alive = total; score = 0; lives = 3; newBest = false;
-    firing = keyL = keyR = false; stepI = 0; cue = 0;
+    firing = keyL = keyR = false; stepI = 0; cue = 0; calm();
     dead.fill(0); bullets.length = bombs.length = debris.length = rubble.length = 0; stickV = 0;
     // first coin: the big wordmark's own pixels fly into the machine's screen. Restart: they shatter and re-form
     const enter = !C, ax = new Float32Array(n), ay = new Float32Array(n);
@@ -409,7 +451,7 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
   }
   function exitGame(quiet) {
     if (!game) return;
-    game = false; phase = ''; banner = null;
+    game = false; phase = ''; banner = null; calm();
     dead.fill(0); fx = fy = 0; bullets.length = bombs.length = rubble.length = 0; firing = false; hover = false; mx = my = -1e4;
     document.body.classList.remove('wm-game'); cv.parentElement.classList.remove('cab-on'); C = null; stickV = 0; debris.length = 0; size();
     if (gameBtn) gameBtn.textContent = 'Insert coin';
@@ -420,7 +462,8 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
   // the end: on a loss the screen shakes, the formation crumbles to the floor, then the rubble rises into GAME OVER
   const endGame = (win, now) => {
     if (phase !== 'play') return;
-    phase = 'end'; phaseAt = now; won = win; firing = false; bombs.length = bullets.length = 0;
+    if (win) score += lives * 1000 + Math.max(0, Math.round(90 - (now - phaseAt) / 1000)) * 50;  // winning faster, with more lives left, scores higher
+    phase = 'end'; phaseAt = now; won = win; firing = false; bombs.length = bullets.length = 0; calm();
     if (score > best) { best = score; newBest = score > 0; try { localStorage.setItem('wm-best', best); } catch (e) {} }
     if (win) { flash(now, 0.5); sfx.win(); }
     else {
@@ -460,8 +503,11 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     const tilt = e => { stickV = Math.max(-1, Math.min(1, (e.clientX - C.jx) / 34)); if (Math.abs(stickV) < 0.18) stickV = 0; };
     addEventListener('pointermove', e => { if (!game) return; if (e.pointerType === 'mouse') { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) steered = true; return at(e); } const m = hold.get(e.pointerId); if (m === 'stick') tilt(e); else if (m === 'drag') at(e); });
     addEventListener('pointerdown', e => {
-      if (!game || e.button > 0 || (e.target.closest && e.target.closest('a,button'))) return;
-      const b = cv.getBoundingClientRect(), py = e.clientY - b.top;
+      if (!game || (e.target.closest && e.target.closest('a,button'))) return;
+      if (e.button === 2) return goSuper();
+      if (e.button > 0) return;
+      const b = cv.getBoundingClientRect(), py = e.clientY - b.top, onSuper = py > C.py - 10 && e.clientX - b.left > (C.bx + C.b2) / 2 - 10;
+      if (onSuper && charge >= 1) { goSuper(); if (e.pointerType !== 'mouse') return; }
       if (e.pointerType === 'mouse') { hold.set(e.pointerId, 'fire'); at(e); }
       else {
         try { cv.setPointerCapture(e.pointerId); } catch (_) {}
@@ -474,7 +520,7 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     addEventListener('pointerup', e => { lift(e); if (e.pointerType !== 'mouse' && !game) setTimeout(() => { hover = false; mx = my = -1e4; }, 600); });
     addEventListener('pointercancel', lift);
     addEventListener('blur', () => { up(); keyL = keyR = false; });
-    cv.addEventListener('contextmenu', e => e.preventDefault());
+    addEventListener('contextmenu', e => { if (game || e.target === cv) e.preventDefault(); });
     cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = false; mx = my = -1e4; } });
     if (gameBtn) gameBtn.addEventListener('click', e => {
       // the Exit button can land where Insert coin was: a second click without moving the mouse must not quit
@@ -486,17 +532,19 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
       muted = !muted; try { localStorage.setItem('wm-mute', muted ? '1' : '0'); } catch (e) {}
       paintSound(); audio(); if (!muted) sfx.ready(); soundBtn.blur();
     });
+    const LEFT = ['ArrowLeft', 'a', 'A'], RIGHT = ['ArrowRight', 'd', 'D'];
     addEventListener('keydown', e => {
-      if (!game) return;
+      if (!game || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') exitGame();
       else if (e.key === 'r' || e.key === 'R') startGame();
       else if (e.key === ' ' || e.key === 'Enter') { if (phase === 'play') firing = e.key === ' '; else if (phase === 'end' && banner && gt - banner.at > 900) startGame(); }
-      else if (e.key === 'ArrowLeft') keyL = true;
-      else if (e.key === 'ArrowRight') keyR = true;
+      else if (e.key === 's' || e.key === 'S') goSuper();
+      else if (LEFT.includes(e.key)) keyL = true;
+      else if (RIGHT.includes(e.key)) keyR = true;
       else return;
       e.preventDefault();
     });
-    addEventListener('keyup', e => { if (e.key === ' ') firing = false; else if (e.key === 'ArrowLeft') keyL = false; else if (e.key === 'ArrowRight') keyR = false; });
+    addEventListener('keyup', e => { if (e.key === ' ') firing = false; else if (LEFT.includes(e.key)) keyL = false; else if (RIGHT.includes(e.key)) keyR = false; });
     addEventListener('scroll', () => { if (game && scrollY > innerHeight * 0.25) exitGame(true); }, { passive: true });
     let lastW = innerWidth;
     addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; exitGame(true); } });
@@ -541,29 +589,51 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
         if (now > nextStep) {
           const lim = Math.max(cell, Math.min((PW - W) / 2 - 10, cell * 16));
           if (Math.abs(fx + dir * cell) > lim) { dir = -dir; fy += cell; } else fx += dir * cell;
-          nextStep = now + 90 + 420 * (alive / total);
+          nextStep = now + 170 + 400 * (alive / total);
           sfx.step(stepI++);
         }
-        if (firing && now - lastShot > 110) { bullets.push({ x: shipX, y: shipY - bh }); lastShot = now; sfx.shoot(); }
+        if (pw && now > pwEnd) pw = '';
+        beam = 0;
+        if (firing && pw === 'LASER') {
+          // the laser burns straight up through everything above the ship
+          const col = []; for (let k = 0; k < n; k++) if (core[k] && !dead[k] && Math.abs(hx[k] + fx + cell / 2 - shipX) < cell * 1.6) col.push(k);
+          col.sort((p, q) => hy[q] - hy[p]); beam = col.length ? hy[col[0]] + fy + cell : PT;
+          if (now > nextBurn) { nextBurn = now + 50; col.slice(0, 5).forEach(kill); sfx.laser(); }
+        } else if (firing && now - lastShot > (pw === 'BIG SHOT' ? 190 : 110)) {
+          if (pw === 'BIG SHOT') bullets.push({ x: shipX, y: shipY - bh, w: cell * 2.2, r: 3.2 }); else bullets.push({ x: shipX, y: shipY - bh });
+          if (pw === 'TRIPLE') [-1, 1].forEach(q => bullets.push({ x: shipX + q * shipW * 0.3, y: shipY - bh, vx: q * 0.17 }));
+          lastShot = now; sfx.shoot();
+        }
+        // the giant D: clears whatever it touches, bombs too
+        if (sup) {
+          const sw = MARK[0].length * sup.gs, sh = MARK.length * sup.gs; sup.y -= (PB - PT) * 0.017 * dt; let any = false;
+          for (let k = 0; k < n; k++) if (core[k] && !dead[k]) { const X = hx[k] + fx, Y = hy[k] + fy; if (X + cell > sup.x - sw / 2 && X < sup.x + sw / 2 && Y + cell > sup.y && Y < sup.y + sh) { kill(k); any = true; } }
+          if (any) sfx.pop();
+          for (let i = bombs.length - 1; i >= 0; i--) { const b = bombs[i]; if (Math.abs(b.x - sup.x) < sw / 2 && b.y > sup.y && b.y < sup.y + sh) bombs.splice(i, 1); }
+          if (sup.y + sh < PT) sup = null;
+        }
+        // the last few stray pixels pop by themselves, so nobody has to hunt for them
+        if (alive > 0 && alive <= total * 0.04 && now > nextPop) { nextPop = now + 45; for (let q = 0, k = (Math.random() * n) | 0; q < n; q++, k = (k + 1) % n) if (core[k] && !dead[k]) { kill(k); sfx.pop(); break; } }
         if (now > nextBomb && alive > 0) {
           for (let tries = 0; tries < 40; tries++) {
             const k = (Math.random() * n) | 0;
             if (core[k] && !dead[k]) { bombs.push({ x: hx[k] + fx + cell / 2, y: hy[k] + fy + cell }); break; }
           }
-          nextBomb = now + 320 + 700 * (alive / total);
+          nextBomb = now + (C.ph ? 950 : 780) + 450 * (alive / total);
         }
-        setHud('Score ' + pad4(score) + ' · Lives ' + '■'.repeat(lives) + '□'.repeat(3 - lives) + (fine ? ' · Hold to fire · Esc to exit' : ''));
+        setHud('Score ' + pad4(score) + ' · Lives ' + '■'.repeat(lives) + '□'.repeat(3 - lives) + (fine ? ' · Hold to fire · S for super · Esc to exit' : ''));
       }
       if (phase === 'play' || boot) {
         shipX += ((keyR ? 1 : 0) - (keyL ? 1 : 0) + stickV) * Math.max(cell * 0.9, PW * 0.0125) * dt;
         shipX = Math.max(PL + shipW / 2 + 6, Math.min(PR - shipW / 2 - 6, shipX));
         // the machine's joystick and buttons follow what you do
         const mv = shipX - lastShip; lastShip += mv * 0.35; const dv = stickV || (keyR ? 1 : 0) - (keyL ? 1 : 0), ln = dv ? Math.sign(dv) : Math.abs(mv) < 1.5 ? 0 : mv > 0 ? 1 : -1;
-        if (ln !== lean || firing !== press) { lean = ln; press = firing; drawPanel(); }
+        const lv2 = sup ? -2 : charge >= 1 ? 8 + Math.floor(now / 260) % 2 : Math.floor(charge * 8);
+        if (ln !== lean || firing !== press || lv2 !== lvl) { lean = ln; press = firing; lvl = lv2; drawPanel(); }
       }
-      if (phase === 'end' && (lean || press)) { lean = 0; press = false; drawPanel(); }
+      if (phase === 'end' && (lean || press || lvl)) { lean = lvl = 0; press = false; drawPanel(); }
       const bv = Math.max(7, cell * 1.1);
-      for (const b of bullets) { b.y -= bv * dt; b.c = -1; b.cy = -1e9; }
+      for (const b of bullets) { b.y -= bv * dt; if (b.vx) b.x += b.vx * bv * dt; b.c = -1; b.cy = -1e9; }
     }
     ctx.clearRect(-offX, -offY, CW, CH);
     ctx.fillStyle = game ? T.ph : color;
@@ -582,7 +652,7 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
           } else { px += bxo[k] * amt; py += byo[k] * amt; a = amt > 0.02 ? (Math.random() < 0.15 ? 0.3 : 0.8) : 1; }
         } else {
           if (py + cell > lowest) lowest = py + cell;
-          for (const b of bullets) if (b.x >= px - bw / 2 && b.x <= px + cell + bw / 2 && b.y <= py + cell && b.y + bh + cell >= py && py > b.cy) { b.c = k; b.cy = py; }
+          for (const b of bullets) if (b.x >= px - (b.w || bw) / 2 && b.x <= px + cell + (b.w || bw) / 2 && b.y <= py + cell && b.y + bh + cell >= py && py > b.cy) { b.c = k; b.cy = py; }
         }
         if (lastA !== a) { ctx.globalAlpha = a; lastA = a; }
         ctx.fillRect(px + g / 2, py + g / 2, s, s);
@@ -628,16 +698,17 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
       }
       for (let i = bullets.length - 1; i >= 0; i--) {
         const b = bullets[i];
-        if (b.c >= 0) { blast(b.c); bullets.splice(i, 1); continue; }
+        if (b.c >= 0) { blast(b.c, b.r || 1.5); bullets.splice(i, 1); continue; }
         if (b.y + bh < PT) { bullets.splice(i, 1); continue; }
-        ctx.fillRect(b.x - bw / 2, b.y, bw, bh);
+        const w = b.w || bw; ctx.fillRect(b.x - w / 2, b.y, w, b.w ? w : bh);
       }
       const hit = now > safeUntil && phase === 'play';
-      const fall = Math.max(2.4, cell * 0.32);
+      const fall = Math.max(C.ph ? 2 : 2.4, cell * 0.32);
       for (let i = bombs.length - 1; i >= 0; i--) {
         const b = bombs[i]; b.y += fall * dt;
         if (b.y > PB) { bombs.splice(i, 1); continue; }
-        if (hit && b.y + cell > shipY && b.y < shipY + shipH && Math.abs(b.x - shipX) < shipW / 2) {
+        if (hit && b.y + cell > shipY && b.y < shipY + shipH && Math.abs(b.x - shipX) < shipW * 0.4) {
+          if (shield) { shield = false; bombs.splice(i, 1); safeUntil = now + 900; burst(shipX, shipY, 20, 0.6); sfx.block(); buzz(30); continue; }
           bombs.splice(i, 1); lives--; safeUntil = now + 1500; burst(shipX, shipY + shipH / 2, 26, 0.6);
           if (lives <= 0) { endGame(false, now); break; }  // endGame clears the bombs: stop looping over them
           sfx.hurt(); shake(false); flash(now, 0.22); buzz(60);
@@ -650,6 +721,24 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
       if (phase === 'play') {
         if (alive <= 0) endGame(true, now);
         else if (lowest >= shipY) endGame(false, now);
+      }
+      if (phase === 'play') {
+        const mark = (X, Y, q) => { for (let j = 0; j < MARK.length; j++) for (let i = 0; i < MARK[j].length; i++) if (MARK[j][i] === '1') ctx.fillRect(X + i * q, Y + j * q, q * 0.88, q * 0.88); };
+        if (beam) { const f = cell * (Math.floor(now / 40) % 2 ? 2.6 : 1.8); ctx.globalAlpha = 0.35; ctx.fillRect(shipX - f, beam, f * 2, shipY - beam); ctx.globalAlpha = 1; ctx.fillRect(shipX - cell * 0.6, beam, cell * 1.2, shipY - beam); }
+        if (sup) { mark(sup.x - MARK[0].length * sup.gs / 2, sup.y, sup.gs); ctx.globalAlpha = 0.3; mark(sup.x - MARK[0].length * sup.gs / 2, sup.y + sup.gs * 3, sup.gs); ctx.globalAlpha = 1; }
+        if (shield) { const q = sc, rx = shipW * 0.85, ry = shipH * 0.72; for (let a = 0; a < 28; a++) if ((a + Math.floor(now / 90)) % 4) { const an = a / 28 * 6.2832; ctx.fillRect(Math.round((shipX + Math.cos(an) * rx) / q) * q - q / 2, Math.round((shipY + shipH / 2 + Math.sin(an) * ry) / q) * q - q / 2, q * 0.9, q * 0.9); } }
+        if (drop) {
+          // falls slowly and drifts a little towards the ship
+          const q = sc, w = 11 * q, d = drop; d.y += (PB - PT) * 0.0044 * dt; if (d.y > shipY - (PB - PT) * 0.45) d.x += (shipX - d.x) * 0.022 * dt; d.x = Math.max(PL + w, Math.min(PR - w, d.x));
+          ctx.globalAlpha = Math.floor(now / 160) % 3 ? 1 : 0.6; ctx.fillRect(d.x - w / 2 + q, d.y, w - 2 * q, w); ctx.fillRect(d.x - w / 2, d.y + q, w, w - 2 * q); ctx.globalAlpha = 1; ctx.fillStyle = T.tube;
+          POWERS[d.type].icon.forEach((row, j) => [...row].forEach((c, i) => { if (c === '1') ctx.fillRect(d.x - 3.5 * q + i * q, d.y + (2.5 + j) * q, q, q); })); ctx.fillStyle = T.ph;
+          if (d.y + w > shipY && d.y < shipY + shipH && Math.abs(d.x - shipX) < (shipW + w) / 2 + 4) { const ty = d.type; drop = null; grab(ty); } else if (d.y > PB) { drop = null; fed = 60; }
+        }
+        if (pw) {
+          const hp = C.ph ? 2 : 2.5, hm = C.ph ? 14 : 20, y0 = PT + hm + hp * 12, left = Math.ceil((pwEnd - now) / POWERS[pw].ms * 10);
+          drawText(pw, PL + hm + (pw.length * 6 - 1) * hp / 2, y0, hp); for (let q = 0; q < 10; q++) { ctx.globalAlpha = q < left ? 1 : 0.25; ctx.fillRect(PL + hm + (pw.length * 6 + 2 + q * 3) * hp, y0 - hp * 2, hp * 2, hp * 4); } ctx.globalAlpha = 1;
+        }
+        if (toast) { const a = now - toast.at; if (a > toast.ms) toast = null; else if (a < 300 || Math.floor(a / 200) % 4) drawText(toast.str, W / 2, shipY - Math.max(34, shipH), C.ph ? 2.2 : 3.5); }
       }
       // the ship: the pixel D logo (rises into place during the countdown)
       const lost = phase === 'end' && !won;

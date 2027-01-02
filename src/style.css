@@ -629,7 +629,7 @@ main figure video[data-auto]{background:var(--card)}
 @media (max-width:900px){.verb{grid-template-columns:1fr;grid-template-rows:none}.verb-i{grid-column:1;grid-row:auto;margin-top:26px}.verb-b{flex-direction:column-reverse;margin-top:14px;gap:14px}.verb-d button{width:18px}.verb-f{gap:12px}}
 /* the arcade machine that slides up around the game */
 .wm-stage #cab{pointer-events:none!important;opacity:0;transform:translateY(102%)}
-.wm-stage.cab-on #cab{opacity:1;transform:none;transition:transform .62s steps(14)}
+.wm-stage.cab-on #cab{opacity:1;transform:none;box-shadow:0 0 0 40px #2A1A12;transition:transform .62s steps(14)}
 .wm-game .hero-bar{opacity:0!important;pointer-events:none}
 .wm-game .wm-hint [data-hint]{display:none}
 .wm-game .wm-hint{transition:none;animation:cabhint .3s .7s both}
