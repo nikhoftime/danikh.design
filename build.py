@@ -29,7 +29,7 @@ HOME_ORDER = ['decode', 'path', 'simon', 'soundlab']
 HOME_LINES = {
     'decode': 'A seven-station exhibition that uses different interactions to reveal and explain how QR codes work.',
     'path': 'A fictional Singapore in 2040, where the government uses AI to score how families care for the elderly.',
-    'simon': 'An on-call simulator for junior doctors on Apple Vision Pro, using AI to generate scenarios they can practise with.',
+    'simon': 'An on-call simulator for junior doctors on Apple Vision Pro, with digital twins of hospital wards and AI-generated scenarios.',
     'soundlab': 'An interactive journey that builds beginners’ confidence and leads them to their first electric guitar.',
 }
 WORK_ORDER = ['codedlife', 'beyondboundaries', 'path', 'soundlab', 'designtype', 'kalian-joget-joget', 'decode', 'simon', 'minda', 'bistrobox', 'pickabook', 'onepoint', 'lilypad', 'meritbadges']
