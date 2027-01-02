@@ -6,7 +6,7 @@ CLIENT NUS Centre for Healthcare Simulation & NUH Department of Emergency Medici
 TEAM Ang Sze Ern, Alex Ong Li Hong, Danikh Aqib bin Mohd Nizam, Ryka Nouvin binte Mohamad Azhar
 YEAR 2025
 SUM The brief | Build an Apple Vision Pro app in Swift and SwiftUI for a real healthcare pain point, with the NUS Centre for Healthcare Simulation and NUH Emergency Medicine.
-SUM What we made | An immersive on-call simulator for junior doctors. Digital twins of NUH wards and AI-generated scenarios let them practise prioritisation and decisions, with tailored feedback. It was demonstrated at the Apple Developer Centre.
+SUM What we made | An immersive on-call simulator for junior doctors. Inside digital twins of NUH wards, AI generates the scenarios, guides them through each one and tests how they prioritise and make decisions, with tailored feedback. It was demonstrated at the Apple Developer Centre.
 SUM My role | I built most of the back end and the home page UI, and integrated all the parts and functions my teammates built into one seamless app experience, with the home page as the starting point. I also worked out how to bring the hospital digital twins into the app. The concept was developed together as a team; the AI integration was built by a teammate.
 MEDIUM Figma, SwiftUI, Xcode, Spatial Media, Apple Foundation Model
 VIDEO file simon-film.mp4 simon-film-poster.jpg
