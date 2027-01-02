@@ -229,15 +229,31 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
   // ---- arcade sound: a tiny square-wave synth, only ever started by pressing Play ----
   let ac = null, master = null, muted = false, lastPop = 0;
   try { muted = localStorage.getItem('wm-mute') === '1'; } catch (e) {}
+  let stuckAt = 0, hush = null;
+  // called on every press. Phones stop the sound when they lock, ring or switch app: wake it, and if it will not wake, build a new one
   const audio = () => {
     try {
-      if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
       // iPhone: play like a media app, so the game is heard even with the silent switch on (iOS 17+)
-      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+      if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) {} }
+      else if (!fine && !hush && !muted) {
+        // older iPhones: a silent looping clip does the same job
+        const h = 'RIFF\x64\x06\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x40\x06\0\0' + '\x80'.repeat(1600);
+        hush = new Audio('data:audio/wav;base64,' + btoa(h)); hush.loop = true; hush.setAttribute('playsinline', ''); const p = hush.play(); if (p) p.catch(() => { hush = null; });
+      }
+      if (ac && ac.state === 'running') { stuckAt = 0; return; }
+      if (ac) {
+        const t = performance.now(); if (!stuckAt) stuckAt = t;
+        if (ac.state !== 'closed' && t - stuckAt < 500) { const p = ac.resume(); if (p) p.catch(() => {}); return; }
+        try { ac.close(); } catch (e) {} ac = null; stuckAt = 0;
+      }
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      ac = new AC(); master = ac.createGain(); master.gain.value = 0.16; master.connect(ac.destination);
+      ac = new AC(); master = ac.createGain(); master.gain.value = fine ? 0.24 : 0.6;
+      // a limiter, so it can be loud on a phone speaker without crackling
+      const lim = ac.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.12;
+      master.connect(lim); lim.connect(ac.destination); if (ac.state !== 'running') { const p = ac.resume(); if (p) p.catch(() => {}); }
     } catch (e) { ac = null; }
   };
+  document.addEventListener('visibilitychange', () => { if (hush) { if (document.hidden) hush.pause(); else if (game) { const p = hush.play(); if (p) p.catch(() => {}); } } });
   const tone = (f0, f1, dur, type, vol, at) => {
     if (!ac || muted) return;
     const t = ac.currentTime + (at || 0), o = ac.createOscillator(), g = ac.createGain();
@@ -260,15 +276,16 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     start: () => { noise(0.25, 0.3, 0, 2000); [262, 330, 392, 523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.08, 'square', 0.4, 0.05 + i * 0.06)); },
     ready: () => tone(440, 440, 0.14, 'square', 0.4),
     go: () => { tone(880, 880, 0.08, 'square', 0.45); tone(1320, 1320, 0.25, 'square', 0.4, 0.09); },
-    shoot: () => tone(1200, 260, 0.08, 'square', 0.16),
+    shoot: () => tone(1200, 260, 0.08, 'square', fine ? 0.16 : 0.45),
     pop: () => { const t = performance.now(); if (t - lastPop < 45) return; lastPop = t; noise(0.1, 0.45, 0, 1500); tone(320, 90, 0.09, 'square', 0.18); },
-    step: i => tone(MARCH[i & 3], MARCH[i & 3] * 0.98, 0.08, 'triangle', 0.9),
+    // phone speakers cannot play notes this low: two octaves up, as a square wave
+    step: i => fine ? tone(MARCH[i & 3], MARCH[i & 3] * 0.98, 0.08, 'triangle', 0.9) : tone(MARCH[i & 3] * 4, MARCH[i & 3] * 3.9, 0.07, 'square', 0.45),
     hurt: () => { noise(0.4, 0.8, 0, 200); tone(260, 45, 0.45, 'sawtooth', 0.35); },
     over: () => { noise(0.9, 0.9, 0, 110); tone(160, 30, 0.9, 'sawtooth', 0.4); [392, 349, 311, 262, 196].forEach((f, i) => tone(f, f * 0.96, 0.2, 'square', 0.38, 0.7 + i * 0.18)); tone(98, 49, 0.9, 'triangle', 0.9, 1.6); },
     win: () => { [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, f, 0.1, 'square', 0.4, i * 0.085)); },
     drop: () => [880, 1175].forEach((f, i) => tone(f, f, 0.07, 'square', 0.22, i * 0.07)),
     power: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.07, 'square', 0.4, i * 0.05)),
-    laser: () => tone(1500, 900, 0.05, 'sawtooth', 0.12),
+    laser: () => tone(1500, 900, 0.05, 'sawtooth', fine ? 0.14 : 0.5),
     block: () => { noise(0.15, 0.4, 0, 2500); tone(700, 300, 0.2, 'square', 0.3); },
     ready2: () => [1047, 1047, 1568].forEach((f, i) => tone(f, f, 0.07, 'square', 0.35, i * 0.09)),
     super: () => { noise(0.7, 0.8, 0, 160); tone(110, 880, 0.55, 'sawtooth', 0.4); [523, 784, 1047, 1568].forEach((f, i) => tone(f, f, 0.1, 'square', 0.35, 0.1 + i * 0.08)); },
@@ -333,7 +350,7 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     'BONUS LIFE': { icon: ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'] },
   };
   const SUPER = 280;  // pixels to fill the SUPER button
-  let pw = '', pwEnd = 0, shield = false, charge = 0, sup = null, drop = null, fed = 0, bag = [], toast = null, nextBurn = 0, nextPop = 0, beam = 0, lvl = -1;
+  let pw = '', pwEnd = 0, shield = false, charge = 0, sup = null, drop = null, fed = 0, bag = [], toast = null, nextBurn = 0, nextPop = 0, beam = 0, lvl = -1, pressS = false, held = () => false;
   const calm = () => { pw = ''; shield = false; charge = 0; sup = null; drop = null; fed = 40; bag = []; toast = null; nextPop = 0; beam = 0; };
   const say = (str, ms) => { toast = { str, at: gt, ms: ms || 1500 }; };
   const kill = q => {
@@ -364,7 +381,8 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
   };
   // SUPER: a giant pixel D takes off from the ship and ploughs through the letters
   const goSuper = () => {
-    if (phase !== 'play' || charge < 1 || sup) return;
+    if (phase !== 'play' || sup) return;
+    if (charge < 1) { say('HIT LETTERS TO CHARGE', 1100); return; }
     const gs = Math.max(4, Math.round(W * 0.34 / MARK[0].length)); charge = 0; toast = null;
     sup = { x: shipX, y: shipY - MARK.length * gs * 0.6, gs }; sfx.super(); flash(gt, 0.35); shake(true); buzz([40, 30, 90]); safeUntil = Math.max(safeUntil, gt + 900);
   };
@@ -373,21 +391,25 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
   // three colours and one glowing tube colour
   const T = { body: '#E9DCC0', shade: '#C9B994', lit: '#F6ECD6', dark: '#2A1A12', acc: '#C4532B', tube: '#170D07', ph: '#FFB54A' };
   let PL = 0, PR = 0, PT = 0, PB = 0, PW = 0, C = null, lead = 0, s0 = 0, stickV = 0, lean = 0, press = false, lastShip = 0;
-  const layGame = () => {
-    const ph = CW < 720, low = CH < 560, u = ph || low ? 3 : 4, top = low ? 54 : 62, pan = ph ? 118 : 112, strip = ph && !low ? 46 : 3 * u, side = u * (ph ? 2 : 5), bez = u * (ph ? 2 : 3);
+  const VH = () => Math.min(CH, innerHeight, window.visualViewport && visualViewport.scale < 1.05 ? Math.round(visualViewport.height) : 1e5);
+  // keep: only the screen's height changed (the browser's bar came back), so the letters stay where they are
+  const layGame = keep => {
+    const vh = VH(), ph = CW < 720, low = vh < 560, u = ph || low ? 3 : 4, top = low ? 54 : 62, pan = ph && !low ? 168 : ph ? 118 : 112, strip = ph && !low ? 52 : 3 * u, side = u * (ph ? 2 : 5), bez = u * (ph ? 2 : 3);
     // the screen takes the whole page; only a slim frame and the control panel are left around it
-    const sw = CW - 2 * (side + bez), sh = Math.round(CH - top - strip - (low ? 50 : pan)), sy = top;
+    const sw = CW - 2 * (side + bez), sh = Math.round(vh - top - strip - (low ? 50 : pan)), sy = top;
     C = { u, x0: 0, w: CW, top, side, bez, sx: side + bez, sy, sw, sh, py: sy + sh + strip, pan, ph, low };
+    if (!keep) {
     W = Math.round(Math.min(sw * 0.8, sh * 1.1)); const w1 = WM.split[0] + 1, w2 = WM.w - WM.split[1], cols = Math.max(w1, w2);
     cell = W / cols; H = cell * (WM.h * 2 + 4); offX = Math.round(C.sx + (sw - W) / 2); offY = Math.round(sy + Math.max(low ? 42 : 54, sh * 0.13));
-    PL = C.sx - offX; PR = PL + sw; PT = sy - offY; PB = PT + sh; PW = sw;
     const dpr = cv.width / CW; ctx.setTransform(dpr, 0, 0, dpr, offX * dpr, offY * dpr);
     for (let k = 0; k < n; k++) {
       const one = gi[k] <= WM.split[0];
       hx[k] = (one ? (cols - w1) / 2 + gi[k] : (cols - w2) / 2 + gi[k] - WM.split[1]) * cell; hy[k] = (gj[k] + (one ? 0 : WM.h + 4)) * cell;
     }
+    }
+    PL = C.sx - offX; PR = PL + sw; PT = sy - offY; PB = PT + sh; PW = sw;
     const st = cv.parentElement.style; st.setProperty('--ph', T.ph + '66'); st.setProperty('--sx', C.sx + 'px'); st.setProperty('--sy', sy + 'px'); st.setProperty('--sw', sw + 'px'); st.setProperty('--sh', sh + 'px');
-    if (hintEl) hintEl.style.top = Math.round(ph && !low ? sy + sh + (strip - 30) / 2 : C.py + (low ? 10 : (pan - 5 * u - 32) / 2)) + 'px';
+    if (hintEl) hintEl.style.top = Math.round(ph && !low ? sy + sh + (strip - 36) / 2 : C.py + (low ? 10 : (pan - 5 * u - 32) / 2)) + 'px';
     cab.style.width = CW + 'px'; cab.style.height = CH + 'px'; cab.width = Math.round(CW * 2); cab.height = Math.round(CH * 2); K.setTransform(2, 0, 0, 2, 0, 0); drawCab();
   };
   const box = (c, x, y, w, h) => { K.fillStyle = c; K.fillRect(x, y, w, h); };
@@ -395,22 +417,25 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
   const disc = (c, cx, cy, rx, ry, u) => { K.fillStyle = c; for (let j = -ry; j < ry; j++) { const q = Math.round(rx * Math.sqrt(1 - ((j + 0.5) / ry) ** 2)); K.fillRect(cx - q * u, cy + j * u, 2 * q * u, u); } };
   const words = (str, cx, cy, ps, c) => { K.fillStyle = c; for (const p of pixText(str, cx, cy, ps)) K.fillRect(p[0], p[1], ps, ps); };
   const drawPanel = () => {
-    const { u, x0, w, py, pan, side, ph } = C, flare = 0, lip = u * 5, face = pan - lip;
+    const { u, x0, w, py, pan, side, ph, low } = C, flare = 0, big = ph && !low, lip = big ? 44 : u * 5, face = pan - lip;
     K.clearRect(0, py, CW, pan);
     // body behind the flare, then the sloped face getting wider row by row, then the front lip
     for (let y = 0, k = 0; y < face; y += u, k++) { const f = Math.round(flare * y / face) * u, hh = Math.min(u, face - y); box(T.body, x0 - f, py + y, w + 2 * f, hh); box(T.shade, x0 + w + f - u, py + y, u, hh); const st = (face - y) / u; box(st > 2 && st <= 4 ? T.acc : T.dark, x0 + side - f, py + y, w - 2 * side + 2 * f, hh); }
     box(T.acc, x0 + side, py, w - 2 * side, u);
     const fx2 = flare * u; box(T.body, x0 - fx2, py + face, w + 2 * fx2, lip); box(T.shade, x0 + w + fx2 - u, py + face, u, lip); box('#0000002e', x0 - fx2, py + face, w + 2 * fx2, u); box(T.dark, x0 + side - fx2, py + face, w - 2 * side + 2 * fx2, lip);
-    const jx = C.jx = Math.round(x0 + w * (ph ? 0.27 : 0.15)), by = py + Math.round(face * 0.66), bx = C.bx = Math.round(x0 + w * (ph ? 0.72 : 0.85)), v = u, d = press ? 2 * v : 0;
+    const jx = C.jx = Math.round(x0 + w * (ph ? 0.27 : 0.15)), by = py + Math.round(face * (big ? 0.64 : 0.66)), bx = C.bx = Math.round(x0 + w * (ph ? 0.72 : 0.85)), v = big ? 4 : u, d = press ? 2 * v : 0;
     // joystick: base, stick and a red ball that leans with the ship
     disc('#0000008c', jx, by + v, 8, 4, v); disc(T.shade, jx, by, 7, 3, v); for (let q = 0; q < 6; q++) box(T.lit, jx - v + Math.round(lean * q * 0.7) * v, by - q * v, 2 * v, v);
     const kx = jx + lean * 4 * v, ky = by - 9 * v - (lean ? 0 : v); disc(T.acc, kx, ky, 5, 5, v); box(T.lit, kx - 2 * v, ky - 4 * v, 2 * v, v); box(T.lit, kx - 3 * v, ky - 3 * v, v, v);
     // fire, and SUPER, which fills with colour as it charges and blinks when it is ready
-    const b1 = bx - 12 * v, b2 = C.b2 = bx + 12 * v, Y1 = by - 3 * v, Y2 = Y1 - v, full = charge >= 1, d2 = sup ? 2 * v : 0;
+    const b1 = bx - 12 * v, b2 = C.b2 = bx + 12 * v, Y1 = by - 3 * v, Y2 = Y1 - v, full = charge >= 1, d2 = sup || pressS ? 2 * v : 0;
     disc('#0000008c', b1, Y1 + 2 * v, 8, 5, v); disc(T.shade, b1, Y1 + v, 6, 4, v); disc(T.body, b1, Y1 - v + d, 6, 4, v);
     disc('#0000008c', b2, Y2 + 2 * v, 8, 5, v); disc('#8A3316', b2, Y2 + v, 6, 4, v); disc(full && lvl === 9 ? T.lit : full ? T.acc : T.shade, b2, Y2 - v + d2, 6, 4, v);
     if (!full && charge > 0) { const k2 = Math.round(charge * 8); K.save(); K.beginPath(); K.rect(b2 - 7 * v, Y2 - v + d2 + (4 - k2) * v, 14 * v, k2 * v); K.clip(); disc(T.acc, b2, Y2 - v + d2, 6, 4, v); K.restore(); }
-    const lp = ph ? 1.6 : 2, ly = py + face + lip / 2 + lp * 0.2; words('MOVE', jx, ly, lp, T.body); words('FIRE', b1, ly, lp, T.body); words('SUPER', b2, ly, lp, full ? T.ph : T.body);
+    const lp = ph ? 1.6 : 2, ly = py + face + (big ? 14 : lip / 2 + lp * 0.2); words('MOVE', jx, ly, lp, T.body); words('FIRE', b1, ly, lp, T.body); words('SUPER', b2, ly, lp, full ? T.ph : T.body);
+    // the real buttons lie over the drawn ones, with generous edges
+    const put = (id, a, z) => { const e = document.getElementById(id); if (e) e.style.cssText = `left:${a}px;width:${z - a}px;top:${py}px;height:${pan}px`; }, mid = (b1 + b2) / 2;
+    if (!ph) { put('pad-stick', jx - 90, jx + 90); put('pad-fire', b1 - 46, mid); put('pad-super', mid, b2 + 46); } else { const cut = Math.round((jx + b1) / 2); put('pad-stick', 0, cut); put('pad-fire', cut, mid); put('pad-super', mid, w); }
   };
   const drawCab = () => {
     const { u, x0, w, side, sx, sy, sw, sh } = C; K.clearRect(0, 0, CW, CH);
@@ -500,25 +525,40 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
     cv.addEventListener('pointerdown', e => { if (!game && e.button <= 0) at(e); });
     // while playing: the mouse steers from anywhere on the page. Touch: drag on the screen, or use the joystick and the fire buttons
     const hold = new Map(), sync = () => { firing = phase === 'play' && [...hold.values()].some(v => v !== 'stick'); if (![...hold.values()].includes('stick')) stickV = 0; };
-    const tilt = e => { stickV = Math.max(-1, Math.min(1, (e.clientX - C.jx) / 34)); if (Math.abs(stickV) < 0.18) stickV = 0; };
-    addEventListener('pointermove', e => { if (!game) return; if (e.pointerType === 'mouse') { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) steered = true; return at(e); } const m = hold.get(e.pointerId); if (m === 'stick') tilt(e); else if (m === 'drag') at(e); });
+    held = () => [...hold.values()].some(v => v !== 'stick');
+    const tilt = e => { if (!C) return; stickV = Math.max(-1, Math.min(1, (e.clientX - C.jx) / 34)); if (Math.abs(stickV) < 0.18) stickV = 0; };
+    addEventListener('pointermove', e => { if (!game) return; if (e.pointerType === 'mouse') { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) steered = true; return e.clientY > C.py + cv.getBoundingClientRect().top && !hold.size ? undefined : hold.has('stick') || hold.has('fire') ? undefined : at(e); } const m = hold.get(e.pointerId); if (m === 'stick') tilt(e); else if (m === 'drag') at(e); });
     addEventListener('pointerdown', e => {
       if (!game || (e.target.closest && e.target.closest('a,button'))) return;
       if (e.button === 2) return goSuper();
       if (e.button > 0) return;
-      const b = cv.getBoundingClientRect(), py = e.clientY - b.top, onSuper = py > C.py - 10 && e.clientX - b.left > (C.bx + C.b2) / 2 - 10;
-      if (onSuper && charge >= 1) { goSuper(); if (e.pointerType !== 'mouse') return; }
       if (e.pointerType === 'mouse') { hold.set(e.pointerId, 'fire'); at(e); }
-      else {
-        try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-        if (py > C.py - 10) { const left = e.clientX - b.left < CW / 2; hold.set(e.pointerId, left ? 'stick' : 'fire'); if (left) tilt(e); }
-        else { hold.set(e.pointerId, 'drag'); dragX = e.clientX; dragShip = shipX; }
-      }
+      else { try { cv.setPointerCapture(e.pointerId); } catch (_) {} hold.set(e.pointerId, 'drag'); dragX = e.clientX; dragShip = shipX; }
       sync();
     });
     const up = () => { hold.clear(); firing = false; dragX = null; stickV = 0; }, lift = e => { if (hold.get(e.pointerId) === 'drag') dragX = null; if (hold.delete(e.pointerId)) sync(); };
     addEventListener('pointerup', e => { lift(e); if (e.pointerType !== 'mouse' && !game) setTimeout(() => { hover = false; mx = my = -1e4; }, 600); });
     addEventListener('pointercancel', lift);
+    // the machine's own controls: touch on phones (a thumb on each), the mouse on desktop
+    const pad = (id, on, move, off) => {
+      const el = document.getElementById(id); if (!el) return; let tid = null;
+      const mine = e => [...e.changedTouches].find(t => t.identifier === tid);
+      el.addEventListener('touchstart', e => { e.preventDefault(); if (tid !== null || !game) return; tid = e.changedTouches[0].identifier; on(e.changedTouches[0]); }, { passive: false });
+      el.addEventListener('touchmove', e => { e.preventDefault(); const t = mine(e); if (t && move) move(t); }, { passive: false });
+      ['touchend', 'touchcancel'].forEach(n => el.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); audio(); if (mine(e)) { tid = null; off(); } }, { passive: false }));
+      el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button > 0 || !game) return; try { el.setPointerCapture(e.pointerId); } catch (_) {} tid = 'm'; on(e); });
+      el.addEventListener('pointermove', e => { if (tid === 'm' && move) move(e); });
+      ['pointerup', 'pointercancel'].forEach(n => el.addEventListener(n, () => { if (tid === 'm') { tid = null; off(); } }));
+      addEventListener('blur', () => { tid = null; });
+    };
+    pad('pad-stick', t => { hold.set('stick', 'stick'); tilt(t); }, tilt, () => { hold.delete('stick'); sync(); });
+    pad('pad-fire', () => { if (phase === 'end') { if (banner && gt - banner.at > 900) startGame(); return; } hold.set('fire', 'fire'); sync(); }, null, () => { hold.delete('fire'); sync(); });
+    pad('pad-super', () => { pressS = true; lvl = -9; goSuper(); }, null, () => { pressS = false; lvl = -9; });
+    // any press wakes the sound if the phone had put it to sleep
+    ['touchend', 'pointerup'].forEach(n => addEventListener(n, () => { if (game && !muted && (!ac || ac.state !== 'running')) audio(); }, { passive: true }));
+    // the browser's bar slid back over the controls: lift them above it
+    const refit = () => { if (game && C && VH() < C.py + C.pan - 2 && !C.low) { layGame(true); shipY = PB - 16 - MARK.length * sc; } };
+    addEventListener('resize', refit); if (window.visualViewport) visualViewport.addEventListener('resize', refit);
     addEventListener('blur', () => { up(); keyL = keyR = false; });
     addEventListener('contextmenu', e => { if (game || e.target === cv) e.preventDefault(); });
     cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = false; mx = my = -1e4; } });
@@ -581,7 +621,7 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
       if (boot) {
         if (cue === 0 && tp - lead > 300) { cue = 1; sfx.ready(); }
         if (cue === 1 && tp - lead > 1450) { cue = 2; sfx.go(); flash(now, 0.18); }
-        if (tp - lead > BOOT) { phase = 'play'; phaseAt = now; }
+        if (tp - lead > BOOT) { phase = 'play'; phaseAt = now; if (held()) firing = true; }
       }
       if (phase === 'end' && !banner && tp > (won ? 250 : 950)) makeBanner(now);
       if (phase === 'play') {
@@ -774,7 +814,7 @@ document.querySelectorAll('button.frame-go').forEach(b => b.addEventListener('cl
         if (tb > 900) {
           const sp = Math.max(2, Math.round(bp * 0.4));
           drawText('SCORE ' + pad4(score) + '  BEST ' + pad4(best), W / 2, banner.cy + bp * 5, sp);
-          if (tb > 1300 && Math.floor(tb / 450) % 2 === 0) drawText(fine ? 'PRESS R TO RESTART' : 'TAP RESTART', W / 2, banner.cy + bp * 5 + sp * 9, sp);
+          if (tb > 1300 && Math.floor(tb / 450) % 2 === 0) drawText(fine ? 'PRESS R TO RESTART' : 'PRESS FIRE TO RESTART', W / 2, banner.cy + bp * 5 + sp * 9, sp);
         }
       }
     }

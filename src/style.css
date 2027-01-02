@@ -629,7 +629,7 @@ main figure video[data-auto]{background:var(--card)}
 @media (max-width:900px){.verb{grid-template-columns:1fr;grid-template-rows:none}.verb-i{grid-column:1;grid-row:auto;margin-top:26px}.verb-b{flex-direction:column-reverse;margin-top:14px;gap:14px}.verb-d button{width:18px}.verb-f{gap:12px}}
 /* the arcade machine that slides up around the game */
 .wm-stage #cab{pointer-events:none!important;opacity:0;transform:translateY(102%)}
-.wm-stage.cab-on #cab{opacity:1;transform:none;box-shadow:0 0 0 40px #2A1A12;transition:transform .62s steps(14)}
+.wm-stage.cab-on #cab{opacity:1;transform:none;box-shadow:0 0 0 140px #2A1A12;transition:transform .62s steps(14)}
 .wm-game .hero-bar{opacity:0!important;pointer-events:none}
 .wm-game .wm-hint [data-hint]{display:none}
 .wm-game .wm-hint{transition:none;animation:cabhint .3s .7s both}
@@ -639,3 +639,11 @@ main figure video[data-auto]{background:var(--card)}
 @media (prefers-reduced-motion: reduce){.wm-stage.cab-on #cab{transition:none}}
 .wm-game .wm-stage::before{transition:opacity .3s .6s;background:radial-gradient(ellipse at 50% 45%,rgba(255,190,110,.09),transparent 55%),radial-gradient(ellipse at center,transparent 62%,rgba(0,0,0,.34) 100%),repeating-linear-gradient(to bottom,rgba(0,0,0,.26) 0 1px,transparent 1px 3px)}
 .cab-on #wordmark{filter:drop-shadow(0 0 5px var(--ph,transparent))}
+/* the joystick, FIRE and SUPER: real buttons over the drawn ones */
+.pad{display:none;position:absolute;padding:0;border:0;background:none;outline:0;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.wm-game .pad{display:block;pointer-events:auto;z-index:3}
+.wm-game .wm-btn{touch-action:manipulation;z-index:4}
+.wm-game,.wm-game .wm-stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.wm-game .wm-hint{z-index:4;pointer-events:none}
+@media (max-width:719px){.wm-game .wm-hint{flex-wrap:nowrap;gap:6px;padding:0 10px}.wm-game .wm-btn{min-height:36px;white-space:nowrap}}
+@media (max-width:359px){.wm-game .wm-btn{padding:7px 6px;gap:5px;letter-spacing:0}}

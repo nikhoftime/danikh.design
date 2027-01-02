@@ -213,7 +213,7 @@ def page(title, body, pre, current='', home=False, path='/', desc=DEFAULT_DESC, 
 <link rel="stylesheet" href="{pre}style.css">
 {extra_head}{INTRO_HEAD if home else ''}{ANALYTICS}</head>
 <body class="{'is-home' if home else 'is-sub'}">
-{'<div class="wm-stage"><canvas id="cab" aria-hidden="true"></canvas><canvas id="wordmark" aria-hidden="true"></canvas>' + WM_HINT + '</div>' if home else ''}
+{'<div class="wm-stage"><canvas id="cab" aria-hidden="true"></canvas><canvas id="wordmark" aria-hidden="true"></canvas><button type="button" class="pad" id="pad-stick" aria-label="Joystick: move left and right" tabindex="-1"></button><button type="button" class="pad" id="pad-fire" aria-label="Fire" tabindex="-1"></button><button type="button" class="pad" id="pad-super" aria-label="Super" tabindex="-1"></button>' + WM_HINT + '</div>' if home else ''}
 <header class="site-header">
   <a class="brand caps" href="{pre}index.html">{mark_svg(title="danikh")}<span>Danikh Nizam</span></a>
   <nav aria-label="Main">{navh}</nav>
